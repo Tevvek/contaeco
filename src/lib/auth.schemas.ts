@@ -5,9 +5,12 @@ export const passwordSchema = v.pipe(
 	v.minLength(6, 'La contraseña debe tener al menos 6 caracteres')
 );
 
+export const redirectToSchema = v.optional(v.string());
+
 export const loginSchema = v.object({
 	email: v.pipe(v.string(), v.email('Introduce un correo electrónico válido')),
-	password: passwordSchema
+	password: passwordSchema,
+	redirectTo: redirectToSchema
 });
 
 export const registerSchema = v.object({

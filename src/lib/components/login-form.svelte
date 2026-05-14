@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import { login } from "$lib/auth.remote";
 	import { loginSchema } from "$lib/auth.schemas";
+	import { page } from "$app/state";
 	import { tick } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { FieldGroup, Field, FieldDescription } from "$lib/components/ui/field/index.js";
@@ -64,6 +65,7 @@
 				<RemoteFormInput type="password" placeholder="******" minlength={6} required />
 				<RemoteFormError />
 			</RemoteFormField>
+			<input type="hidden" name="redirectTo" value={page.url.searchParams.get('redirectTo') ?? ''} />
 			<Field>
 				<FormButton type="submit">Acceder</FormButton>
 			</Field>

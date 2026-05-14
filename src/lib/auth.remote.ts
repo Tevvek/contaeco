@@ -3,7 +3,15 @@ import { invalid, redirect } from '@sveltejs/kit';
 import { loginSchema, registerSchema } from '$lib/auth.schemas';
 import { auth } from '$lib/server/auth';
 
-export const login = form(loginSchema, async ({ email, password }) => {
+function safeRedirectTo(redirectTo: string | undefined) {
+	if (!redirectTo) return '/panel';
+	if (!redirectTo.startsWith('/') || redirectTo.startsWith('//')) return '/panel';
+	if (!redirectTo.startsWith('/panel')) return '/panel';
+
+	return redirectTo;
+}
+
+export const login = form(loginSchema, async ({ email, password, redirectTo }) => {
 	const event = getRequestEvent();
 
 	try {
@@ -15,7 +23,7 @@ export const login = form(loginSchema, async ({ email, password }) => {
 		invalid('Correo electrónico o contraseña incorrectos');
 	}
 
-	redirect(303, '/panel');
+	redirect(303, safeRedirectTo(redirectTo));
 });
 
 export const register = form(registerSchema, async ({ email, password, confirmPassword }, issue) => {
