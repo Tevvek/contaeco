@@ -1,6 +1,7 @@
 <script lang="ts">
 	import GalleryVerticalEndIcon from "@lucide/svelte/icons/gallery-vertical-end";
 	import type { HTMLAttributes } from "svelte/elements";
+	import { login } from "$lib/auth.remote";
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
 	import { Button } from "$lib/components/ui/button/index.js";
@@ -16,7 +17,7 @@
 </script>
 
 <div class={cn("flex flex-col gap-6", className)} bind:this={ref} {...restProps}>
-	<form>
+	<form {...login}>
 		<FieldGroup>
 			<div class="flex flex-col items-center gap-2 text-center">
 				<a href="/" class="flex flex-col items-center gap-2 font-medium">
@@ -32,11 +33,11 @@
 			</div>
 			<Field>
 				<FieldLabel for="email-{id}">Correo electrónico</FieldLabel>
-				<Input id="email-{id}" type="email" placeholder="tu@email.com" required />
+				<Input id="email-{id}" name="email" type="email" placeholder="tu@email.com" required />
 			</Field>
 			<Field>
 				<FieldLabel for="password-{id}">Contraseña</FieldLabel>
-				<Input id="password-{id}" type="password" required />
+				<Input id="password-{id}" name="password" type="password" placeholder="******" minlength={6} required />
 			</Field>
 			<Field>
 				<Button type="submit">Acceder</Button>
