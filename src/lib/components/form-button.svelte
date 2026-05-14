@@ -1,14 +1,17 @@
 <script lang="ts">
 	import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
+	import { getFormState } from "$lib/components/form-state.svelte";
 	import { Button, type ButtonProps } from "$lib/components/ui/button";
 
 	let {
 		class: className,
 		disabled = false,
-		loading = false,
 		children,
 		...restProps
-	}: ButtonProps & { loading?: boolean } = $props();
+	}: ButtonProps = $props();
+
+	const formState = getFormState();
+	const loading = $derived(formState?.submitting ?? false);
 </script>
 
 <Button class={className} disabled={disabled || loading} {...restProps}>

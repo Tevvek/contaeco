@@ -8,6 +8,7 @@
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
 	import FormButton from "$lib/components/form-button.svelte";
+	import { FormState, setFormState } from "$lib/components/form-state.svelte";
 	import { cn, type WithElementRef } from "$lib/utils.js";
 
 	let {
@@ -17,13 +18,13 @@
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 
 	const id = $props.id();
-	let submitting = $state(false);
+	const formState = setFormState(new FormState());
 </script>
 
 <div class={cn("flex flex-col gap-6", className)} bind:this={ref} {...restProps}>
 	<form
 		{...register.preflight(registerSchema).enhance(async ({ submit }) => {
-			submitting = true;
+			formState.submitting = true;
 			await tick();
 
 			await submit();
@@ -32,7 +33,7 @@
 			const generalIssue = issues?.find((issue) => issue.path.length === 0);
 
 			if (generalIssue) {
-				submitting = false;
+				formState.submitting = false;
 				toast.error(generalIssue.message);
 			}
 		})}
@@ -63,7 +64,7 @@
 				<Input id="confirm-password-{id}" name="confirmPassword" type="password" placeholder="******" minlength={6} required />
 			</Field>
 			<Field>
-				<FormButton type="submit" loading={submitting}>Registrarse</FormButton>
+				<FormButton type="submit">Registrarse</FormButton>
 			</Field>
 		</FieldGroup>
 	</form>
