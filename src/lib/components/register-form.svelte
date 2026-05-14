@@ -3,10 +3,11 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import { register } from "$lib/auth.remote";
 	import { registerSchema } from "$lib/auth.schemas";
+	import { tick } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
-	import { Button } from "$lib/components/ui/button/index.js";
+	import FormButton from "$lib/components/form-button.svelte";
 	import { cn, type WithElementRef } from "$lib/utils.js";
 
 	let {
@@ -16,17 +17,22 @@
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 
 	const id = $props.id();
+	let submitting = $state(false);
 </script>
 
 <div class={cn("flex flex-col gap-6", className)} bind:this={ref} {...restProps}>
 	<form
 		{...register.preflight(registerSchema).enhance(async ({ submit }) => {
+			submitting = true;
+			await tick();
+
 			await submit();
 
 			const issues = register.fields.allIssues();
 			const generalIssue = issues?.find((issue) => issue.path.length === 0);
 
 			if (generalIssue) {
+				submitting = false;
 				toast.error(generalIssue.message);
 			}
 		})}
@@ -57,7 +63,7 @@
 				<Input id="confirm-password-{id}" name="confirmPassword" type="password" placeholder="******" minlength={6} required />
 			</Field>
 			<Field>
-				<Button type="submit">Registrarse</Button>
+				<FormButton type="submit" loading={submitting}>Registrarse</FormButton>
 			</Field>
 		</FieldGroup>
 	</form>
