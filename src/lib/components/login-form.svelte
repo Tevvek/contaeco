@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import { login } from "$lib/auth.remote";
 	import { loginSchema } from "$lib/auth.schemas";
+	import { toast } from "sonner-svelte";
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
 	import { Button } from "$lib/components/ui/button/index.js";
@@ -18,7 +19,18 @@
 </script>
 
 <div class={cn("flex flex-col gap-6", className)} bind:this={ref} {...restProps}>
-	<form {...login.preflight(loginSchema)}>
+	<form
+		{...login.preflight(loginSchema).enhance(async ({ submit }) => {
+			await submit();
+
+			const issues = login.fields.allIssues();
+			const generalIssue = issues?.find((issue) => issue.path.length === 0);
+
+			if (generalIssue) {
+				toast.error(generalIssue.message);
+			}
+		})}
+	>
 		<FieldGroup>
 			<div class="flex flex-col items-center gap-2 text-center">
 				<a href="/" class="flex flex-col items-center gap-2 font-medium">
