@@ -1,43 +1,45 @@
 <script lang="ts">
-	import DashboardIcon from "@tabler/icons-svelte/icons/dashboard";
-	import HelpIcon from "@tabler/icons-svelte/icons/help";
+	import BriefcaseIcon from "@tabler/icons-svelte/icons/briefcase";
+	import FileInvoiceIcon from "@tabler/icons-svelte/icons/file-invoice";
 	import InnerShadowTopIcon from "@tabler/icons-svelte/icons/inner-shadow-top";
-	import SearchIcon from "@tabler/icons-svelte/icons/search";
+	import InvoiceIcon from "@tabler/icons-svelte/icons/invoice";
+	import ReceiptIcon from "@tabler/icons-svelte/icons/receipt-2";
 	import SettingsIcon from "@tabler/icons-svelte/icons/settings";
+	import ToolsIcon from "@tabler/icons-svelte/icons/tools";
+	import UsersIcon from "@tabler/icons-svelte/icons/users";
 	import NavMain from "./nav-main.svelte";
 	import NavSecondary from "./nav-secondary.svelte";
-	import NavUser from "./nav-user.svelte";
 	import * as Sidebar from "$lib/components/ui/sidebar/index.js";
 	import type { ComponentProps } from "svelte";
 
 	const data = {
-		user: {
-			name: "Usuario",
-			email: "user@user.com",
-			avatar: "",
-		},
 		navMain: [
 			{
-				title: "Panel",
-				url: "/panel",
-				icon: DashboardIcon,
+				title: "Presupuestos",
+				url: "/panel/presupuestos",
+				icon: FileInvoiceIcon,
+			},
+			{
+				title: "Facturas",
+				url: "/panel/facturas",
+				icon: ReceiptIcon,
+			},
+			{
+				title: "Clientes",
+				url: "/panel/clientes",
+				icon: UsersIcon,
+			},
+			{
+				title: "Servicios",
+				url: "/panel/servicios",
+				icon: ToolsIcon,
 			},
 		],
 		navSecondary: [
 			{
-				title: "Configuración",
-				url: "#",
+				title: "Ajustes",
+				url: "/panel/ajustes",
 				icon: SettingsIcon,
-			},
-			{
-				title: "Ayuda",
-				url: "#",
-				icon: HelpIcon,
-			},
-			{
-				title: "Buscar",
-				url: "#",
-				icon: SearchIcon,
 			},
 		],
 	};
@@ -61,10 +63,26 @@
 		</Sidebar.Menu>
 	</Sidebar.Header>
 	<Sidebar.Content>
+		<Sidebar.Group>
+			<Sidebar.GroupContent>
+				<Sidebar.Menu>
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton
+							class="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground min-w-8 duration-200 ease-linear"
+							tooltipContent="Crear factura"
+						>
+							{#snippet child({ props })}
+								<a href="/panel/facturas/nueva" {...props}>
+									<InvoiceIcon />
+									<span>Crear factura</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				</Sidebar.Menu>
+			</Sidebar.GroupContent>
+		</Sidebar.Group>
 		<NavMain items={data.navMain} />
 		<NavSecondary items={data.navSecondary} class="mt-auto" />
 	</Sidebar.Content>
-	<Sidebar.Footer>
-		<NavUser user={data.user} />
-	</Sidebar.Footer>
 </Sidebar.Root>
