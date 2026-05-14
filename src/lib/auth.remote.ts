@@ -2,6 +2,7 @@ import { form, getRequestEvent } from '$app/server';
 import { invalid, redirect } from '@sveltejs/kit';
 import { loginSchema, registerSchema } from '$lib/auth.schemas';
 import { auth } from '$lib/server/auth';
+import { setFlash } from '$lib/server/flash';
 
 function safeRedirectTo(redirectTo: string | undefined) {
 	if (!redirectTo) return '/panel';
@@ -43,4 +44,17 @@ export const register = form(registerSchema, async ({ email, password, confirmPa
 	}
 
 	redirect(303, '/panel');
+});
+
+export const logout = form(async () => {
+	const event = getRequestEvent();
+
+	await auth.api.signOut({ headers: event.request.headers });
+
+	setFlash(event.cookies, {
+		type: 'success',
+		message: 'Has cerrado sesión correctamente.'
+	});
+
+	redirect(303, '/acceder');
 });
