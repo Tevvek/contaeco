@@ -1,5 +1,5 @@
 <script lang="ts">
-	import GalleryVerticalEndIcon from "@lucide/svelte/icons/gallery-vertical-end";
+	import logo from "$lib/assets/logo.svg";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { register } from "$lib/auth.remote";
 	import { registerSchema } from "$lib/auth.schemas";
@@ -44,10 +44,7 @@
 		<FieldGroup>
 			<div class="flex flex-col items-center gap-2 text-center">
 				<a href="/" class="flex flex-col items-center gap-2 font-medium">
-					<div class="flex size-8 items-center justify-center rounded-md">
-						<GalleryVerticalEndIcon class="size-6" />
-					</div>
-					<span class="sr-only">ContaECO</span>
+					<img src={logo} alt="ContaECO" class="size-12" />
 				</a>
 				<h1 class="text-xl font-bold">Crea tu cuenta en ContaECO</h1>
 				<FieldDescription>

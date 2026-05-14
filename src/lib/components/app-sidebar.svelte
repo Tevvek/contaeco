@@ -1,7 +1,7 @@
 <script lang="ts">
 	import BriefcaseIcon from "@tabler/icons-svelte/icons/briefcase";
 	import FileInvoiceIcon from "@tabler/icons-svelte/icons/file-invoice";
-	import InnerShadowTopIcon from "@tabler/icons-svelte/icons/inner-shadow-top";
+	import logoHorizontal from "$lib/assets/logo-horizontal.svg";
 	import CirclePlusFilledIcon from "@tabler/icons-svelte/icons/circle-plus-filled";
 	import ReceiptIcon from "@tabler/icons-svelte/icons/receipt-2";
 	import SettingsIcon from "@tabler/icons-svelte/icons/settings";
@@ -54,8 +54,7 @@
 				<Sidebar.MenuButton class="data-[slot=sidebar-menu-button]:!p-1.5">
 					{#snippet child({ props })}
 						<a href="/panel" {...props}>
-							<InnerShadowTopIcon class="!size-5" />
-							<span class="text-base font-semibold">ContaECO</span>
+							<img src={logoHorizontal} alt="ContaECO" class="h-5 w-auto" />
 						</a>
 					{/snippet}
 				</Sidebar.MenuButton>
