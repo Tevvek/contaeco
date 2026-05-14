@@ -53,15 +53,21 @@
 			</div>
 			<Field>
 				<FieldLabel for="email-{id}">Correo electrónico</FieldLabel>
-				<Input id="email-{id}" name="email" type="email" placeholder="tu@email.com" required />
+				<Input id="email-{id}" {...register.fields.email.as('email')} placeholder="tu@email.com" required />
 			</Field>
 			<Field>
 				<FieldLabel for="password-{id}">Contraseña</FieldLabel>
-				<Input id="password-{id}" name="password" type="password" placeholder="******" minlength={6} required />
+				<Input id="password-{id}" {...register.fields.password.as('password')} placeholder="******" minlength={6} required />
 			</Field>
 			<Field>
 				<FieldLabel for="confirm-password-{id}">Repetir contraseña</FieldLabel>
-				<Input id="confirm-password-{id}" name="confirmPassword" type="password" placeholder="******" minlength={6} required />
+				<Input
+					id="confirm-password-{id}"
+					{...register.fields.confirmPassword.as('password')}
+					placeholder="******"
+					minlength={6}
+					required
+				/>
 			</Field>
 			<Field>
 				<FormButton type="submit">Registrarse</FormButton>
