@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from "$app/state";
 	import * as Sidebar from "$lib/components/ui/sidebar/index.js";
 	import type { WithoutChildren } from "$lib/utils.js";
 	import type { ComponentProps } from "svelte";
@@ -10,6 +11,10 @@
 	}: { items: { title: string; url: string; icon: Icon }[] } & WithoutChildren<
 		ComponentProps<typeof Sidebar.Group>
 	> = $props();
+
+	function isActive(url: string) {
+		return page.url.pathname === url || page.url.pathname.startsWith(`${url}/`);
+	}
 </script>
 
 <Sidebar.Group {...restProps}>
@@ -17,7 +22,7 @@
 		<Sidebar.Menu>
 			{#each items as item (item.title)}
 				<Sidebar.MenuItem>
-					<Sidebar.MenuButton>
+					<Sidebar.MenuButton isActive={isActive(item.url)}>
 						{#snippet child({ props })}
 							<a href={item.url} {...props}>
 								<item.icon />

@@ -2,7 +2,7 @@
 	import BriefcaseIcon from "@tabler/icons-svelte/icons/briefcase";
 	import FileInvoiceIcon from "@tabler/icons-svelte/icons/file-invoice";
 	import InnerShadowTopIcon from "@tabler/icons-svelte/icons/inner-shadow-top";
-	import InvoiceIcon from "@tabler/icons-svelte/icons/invoice";
+	import CirclePlusFilledIcon from "@tabler/icons-svelte/icons/circle-plus-filled";
 	import ReceiptIcon from "@tabler/icons-svelte/icons/receipt-2";
 	import SettingsIcon from "@tabler/icons-svelte/icons/settings";
 	import ToolsIcon from "@tabler/icons-svelte/icons/tools";
@@ -73,7 +73,7 @@
 						>
 							{#snippet child({ props })}
 								<a href="/panel/facturas/nueva" {...props}>
-									<InvoiceIcon />
+									<CirclePlusFilledIcon />
 									<span>Crear factura</span>
 								</a>
 							{/snippet}
