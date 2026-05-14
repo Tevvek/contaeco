@@ -27,7 +27,6 @@
 					formState.submitting = true;
 					await tick();
 					await submit();
-					formState.submitting = false;
 				})}
 			>
 				<FormButton type="submit" variant="destructive">Cerrar sesión</FormButton>
