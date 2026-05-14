@@ -5,8 +5,11 @@
 	import { loginSchema } from "$lib/auth.schemas";
 	import { tick } from "svelte";
 	import { toast } from "svelte-sonner";
-	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
-	import { Input } from "$lib/components/ui/input/index.js";
+	import { FieldGroup, Field, FieldDescription } from "$lib/components/ui/field/index.js";
+	import RemoteFormError from "$lib/components/remote-form-error.svelte";
+	import RemoteFormField from "$lib/components/remote-form-field.svelte";
+	import RemoteFormInput from "$lib/components/remote-form-input.svelte";
+	import RemoteFormLabel from "$lib/components/remote-form-label.svelte";
 	import FormButton from "$lib/components/form-button.svelte";
 	import { FormState, setFormState } from "$lib/components/form-state.svelte";
 	import { cn, type WithElementRef } from "$lib/utils.js";
@@ -51,14 +54,16 @@
 					¿No tienes una cuenta? <a href="/registro">Regístrate</a>
 				</FieldDescription>
 			</div>
-			<Field>
-				<FieldLabel for="email-{id}">Correo electrónico</FieldLabel>
-				<Input id="email-{id}" {...login.fields.email.as('email')} placeholder="tu@email.com" required />
-			</Field>
-			<Field>
-				<FieldLabel for="password-{id}">Contraseña</FieldLabel>
-				<Input id="password-{id}" {...login.fields.password.as('password')} placeholder="******" minlength={6} required />
-			</Field>
+			<RemoteFormField id="email-{id}" field={login.fields.email}>
+				<RemoteFormLabel>Correo electrónico</RemoteFormLabel>
+				<RemoteFormInput type="email" placeholder="tu@email.com" required />
+				<RemoteFormError />
+			</RemoteFormField>
+			<RemoteFormField id="password-{id}" field={login.fields.password}>
+				<RemoteFormLabel>Contraseña</RemoteFormLabel>
+				<RemoteFormInput type="password" placeholder="******" minlength={6} required />
+				<RemoteFormError />
+			</RemoteFormField>
 			<Field>
 				<FormButton type="submit">Acceder</FormButton>
 			</Field>
