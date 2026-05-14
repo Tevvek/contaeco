@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import { login } from "$lib/auth.remote";
 	import { loginSchema } from "$lib/auth.schemas";
-	import { toast } from "sonner-svelte";
+	import { toast } from "svelte-sonner";
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
 	import { Button } from "$lib/components/ui/button/index.js";
