@@ -2,6 +2,7 @@
 	import GalleryVerticalEndIcon from "@lucide/svelte/icons/gallery-vertical-end";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { register } from "$lib/auth.remote";
+	import { registerSchema } from "$lib/auth.schemas";
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "$lib/components/ui/field/index.js";
 	import { Input } from "$lib/components/ui/input/index.js";
 	import { Button } from "$lib/components/ui/button/index.js";
@@ -17,7 +18,7 @@
 </script>
 
 <div class={cn("flex flex-col gap-6", className)} bind:this={ref} {...restProps}>
-	<form {...register}>
+	<form {...register.preflight(registerSchema)}>
 		<FieldGroup>
 			<div class="flex flex-col items-center gap-2 text-center">
 				<a href="/" class="flex flex-col items-center gap-2 font-medium">
