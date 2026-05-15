@@ -49,17 +49,9 @@
 
 <Sidebar.Root collapsible="offcanvas" {...restProps}>
 	<Sidebar.Header>
-		<Sidebar.Menu>
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton class="data-[slot=sidebar-menu-button]:!p-1.5">
-					{#snippet child({ props })}
-						<a href="/panel" {...props}>
-							<img src={logoHorizontal} alt="ContaECO" class="h-5 w-auto" />
-						</a>
-					{/snippet}
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		</Sidebar.Menu>
+		<a href="/panel" class="flex h-12 cursor-pointer items-center justify-center p-2" aria-label="Ir al panel principal">
+			<img src={logoHorizontal} alt="ContaECO" class="h-7 w-auto" />
+		</a>
 	</Sidebar.Header>
 	<Sidebar.Content>
 		<Sidebar.Group>
