@@ -17,7 +17,7 @@
 		navMain: [
 			{
 				title: "Panel",
-				url: "/panel",
+				url: "/panel/principal",
 				icon: DashboardIcon,
 			},
 			{

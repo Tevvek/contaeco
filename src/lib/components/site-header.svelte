@@ -5,6 +5,7 @@
 
 	const labels: Record<string, string> = {
 		"/panel": "Panel",
+		"/panel/principal": "Panel",
 		"/panel/presupuestos": "Presupuestos",
 		"/panel/facturas": "Facturas",
 		"/panel/facturas/nueva": "Crear factura",
