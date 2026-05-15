@@ -3,6 +3,7 @@
 	import FileInvoiceIcon from "@tabler/icons-svelte/icons/file-invoice";
 	import logoHorizontal from "$lib/assets/logo-horizontal.svg";
 	import CirclePlusFilledIcon from "@tabler/icons-svelte/icons/circle-plus-filled";
+	import DashboardIcon from "@tabler/icons-svelte/icons/dashboard";
 	import ReceiptIcon from "@tabler/icons-svelte/icons/receipt-2";
 	import SettingsIcon from "@tabler/icons-svelte/icons/settings";
 	import ToolsIcon from "@tabler/icons-svelte/icons/tools";
@@ -14,6 +15,11 @@
 
 	const data = {
 		navMain: [
+			{
+				title: "Panel",
+				url: "/panel",
+				icon: DashboardIcon,
+			},
 			{
 				title: "Presupuestos",
 				url: "/panel/presupuestos",
