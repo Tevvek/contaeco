@@ -81,6 +81,7 @@
 	let columnsOpen = $state(false);
 	let hoveredRowId = $state<string | null>(null);
 	let hoveredActionsRowId = $state<string | null>(null);
+	let actionMenuClientId = $state<string | null>(null);
 
 	const visibleColumns: ClientColumnKey[] = $derived(localVisibleColumns ?? (clientsListDataQuery.current?.visibleColumns as ClientColumnKey[] | null | undefined) ?? CLIENT_COLUMN_KEYS);
 	const visible = $derived(
@@ -190,6 +191,14 @@
 			No se han podido cargar los clientes: {clientsListDataQuery.error.message}
 		</div>
 	{:else if clientsListDataQuery.current}
+		{#if actionMenuClientId}
+			<button
+				type="button"
+				class="fixed inset-0 z-40 cursor-default bg-background/70 backdrop-blur-[1px]"
+				aria-label="Cerrar acciones de cliente"
+				onclick={() => (actionMenuClientId = null)}
+			></button>
+		{/if}
 		<div class="overflow-x-auto rounded-lg border">
 			<Table.Root>
 				<Table.Header
@@ -201,7 +210,7 @@
 				<Table.Body>
 					{#each tableRows as client (client.id)}
 						<tr
-							class="cursor-pointer border-b transition-colors {hoveredRowId === client.id && hoveredActionsRowId !== client.id ? 'bg-muted/50' : ''}"
+							class="cursor-pointer border-b transition-colors {actionMenuClientId === client.id ? 'relative z-50 bg-background shadow-sm' : ''} {hoveredRowId === client.id && hoveredActionsRowId !== client.id && actionMenuClientId !== client.id ? 'bg-muted/50' : ''}"
 							onmouseenter={() => (hoveredRowId = client.id)}
 							onmouseleave={() => {
 								hoveredRowId = null;
@@ -220,7 +229,12 @@
 								onmouseleave={() => (hoveredActionsRowId = null)}
 								onclick={(event) => event.stopPropagation()}
 							>
-								<DropdownMenu.Root>
+								<DropdownMenu.Root
+									open={actionMenuClientId === client.id}
+									onOpenChange={(open) => {
+										actionMenuClientId = open ? client.id : actionMenuClientId === client.id ? null : actionMenuClientId;
+									}}
+								>
 									<DropdownMenu.Trigger>
 										<Button variant="ghost" size="icon" aria-label={`Acciones para ${client.displayName}`}>
 											⋮
