@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.schema';
 
@@ -52,9 +52,37 @@ export const clients = pgTable(
 	]
 );
 
+export const userTablePreferences = pgTable(
+	'user_table_preferences',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		tableKey: text('table_key').notNull(),
+		visibleColumns: jsonb('visible_columns').$type<string[]>().notNull(),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at')
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		index('user_table_preferences_user_id_idx').on(table.userId),
+		uniqueIndex('user_table_preferences_user_table_unique').on(table.userId, table.tableKey)
+	]
+);
+
 export const clientsRelations = relations(clients, ({ one }) => ({
 	user: one(user, {
 		fields: [clients.userId],
+		references: [user.id]
+	})
+}));
+
+export const userTablePreferencesRelations = relations(userTablePreferences, ({ one }) => ({
+	user: one(user, {
+		fields: [userTablePreferences.userId],
 		references: [user.id]
 	})
 }));

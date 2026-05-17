@@ -8,6 +8,34 @@
       "when": 1778843652552,
       "tag": "0000_striped_nebula",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1778844592206,
+      "tag": "0001_fixed_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1778846006719,
+      "tag": "0002_low_iron_monger",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1778953952057,
+      "tag": "0003_smooth_mother_askani",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1778953976886,
+      "tag": "0004_youthful_may_parker",
+      "breakpoints": true
     }
   ]
 }

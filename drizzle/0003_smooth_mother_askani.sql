@@ -1,0 +1,1 @@
+ALTER TABLE "user_table_preferences" ADD COLUMN "column_order" jsonb;
