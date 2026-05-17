@@ -11,6 +11,28 @@ const TABLE_KEY = 'clients';
 
 // SCHEMAS
 const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
+const OPTIONAL_TEXT_SCHEMA = v.optional(v.pipe(v.string(), v.transform((value) => value.trim() || null)));
+const CLIENT_TYPE_SCHEMA = v.picklist(['company', 'self_employed', 'individual']);
+const CREATE_CLIENT_SCHEMA = v.object({
+	type: CLIENT_TYPE_SCHEMA,
+	displayName: v.pipe(v.string(), v.trim(), v.nonEmpty('El nombre visible es obligatorio')),
+	legalName: v.pipe(v.string(), v.trim(), v.nonEmpty('El nombre fiscal es obligatorio')),
+	taxId: OPTIONAL_TEXT_SCHEMA,
+	email: OPTIONAL_TEXT_SCHEMA,
+	phone: OPTIONAL_TEXT_SCHEMA,
+	website: OPTIONAL_TEXT_SCHEMA,
+	addressLine1: OPTIONAL_TEXT_SCHEMA,
+	addressLine2: OPTIONAL_TEXT_SCHEMA,
+	postalCode: OPTIONAL_TEXT_SCHEMA,
+	city: OPTIONAL_TEXT_SCHEMA,
+	province: OPTIONAL_TEXT_SCHEMA,
+	country: v.pipe(v.string(), v.trim(), v.nonEmpty('El país es obligatorio')),
+	billingEmail: OPTIONAL_TEXT_SCHEMA,
+	paymentTermsDays: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 0),
+	invoiceLanguage: v.optional(v.pipe(v.string(), v.trim(), v.nonEmpty()), 'es'),
+	currency: v.optional(v.pipe(v.string(), v.trim(), v.nonEmpty()), 'EUR'),
+	notes: OPTIONAL_TEXT_SCHEMA
+});
 
 // QUERIES
 /** Carga los clientes del usuario autenticado. */
@@ -62,4 +84,34 @@ export const saveClientColumns = authedCommand(VISIBLE_CLIENT_COLUMNS_SCHEMA, as
 		});
 
 	return { success: true };
+});
+
+/** Crea un cliente para el usuario autenticado. */
+export const createClient = authedCommand(CREATE_CLIENT_SCHEMA, async ({ user, data }) => {
+	const id = randomUUID();
+
+	await db.insert(clients).values({
+		id,
+		userId: user.id,
+		type: data.type,
+		displayName: data.displayName,
+		legalName: data.legalName,
+		taxId: data.taxId,
+		email: data.email,
+		phone: data.phone,
+		website: data.website,
+		addressLine1: data.addressLine1,
+		addressLine2: data.addressLine2,
+		postalCode: data.postalCode,
+		city: data.city,
+		province: data.province,
+		country: data.country,
+		billingEmail: data.billingEmail,
+		paymentTermsDays: data.paymentTermsDays,
+		invoiceLanguage: data.invoiceLanguage,
+		currency: data.currency,
+		notes: data.notes
+	});
+
+	return { id };
 });

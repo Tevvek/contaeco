@@ -79,6 +79,8 @@
 
 	let localVisibleColumns = $state<ClientColumnKey[] | null>(null);
 	let columnsOpen = $state(false);
+	let hoveredRowId = $state<string | null>(null);
+	let hoveredActionsRowId = $state<string | null>(null);
 
 	const visibleColumns: ClientColumnKey[] = $derived(localVisibleColumns ?? (clientsListDataQuery.current?.visibleColumns as ClientColumnKey[] | null | undefined) ?? CLIENT_COLUMN_KEYS);
 	const visible = $derived(
@@ -191,20 +193,57 @@
 		<div class="overflow-x-auto rounded-lg border">
 			<Table.Root>
 				<Table.Header
-					><Table.Row>{#each CLIENT_COLUMNS as [key, label]}{#if visible[key]}<Table.Head
+					><tr class="border-b transition-colors">{#each CLIENT_COLUMNS as [key, label]}{#if visible[key]}<Table.Head
 									>{label}</Table.Head
-								>{/if}{/each}</Table.Row
+								>{/if}{/each}<Table.Head class="w-10 text-right"></Table.Head></tr
 					></Table.Header
 				>
 				<Table.Body>
 					{#each tableRows as client (client.id)}
-						<Table.Row>
+						<tr
+							class="cursor-pointer border-b transition-colors {hoveredRowId === client.id && hoveredActionsRowId !== client.id ? 'bg-muted/50' : ''}"
+							onmouseenter={() => (hoveredRowId = client.id)}
+							onmouseleave={() => {
+								hoveredRowId = null;
+								hoveredActionsRowId = null;
+							}}
+							onclick={() => goto(`/panel/clientes/${client.id}`)}
+						>
 							{#each CLIENT_COLUMNS as [key]}
 								{#if visible[key]}<Table.Cell class="whitespace-nowrap"
 										>{formatClientValue(client, key)}</Table.Cell
 									>{/if}
 							{/each}
-						</Table.Row>
+							<Table.Cell
+								class="text-right"
+								onmouseenter={() => (hoveredActionsRowId = client.id)}
+								onmouseleave={() => (hoveredActionsRowId = null)}
+								onclick={(event) => event.stopPropagation()}
+							>
+								<DropdownMenu.Root>
+									<DropdownMenu.Trigger>
+										<Button variant="ghost" size="icon" aria-label={`Acciones para ${client.displayName}`}>
+											⋮
+										</Button>
+									</DropdownMenu.Trigger>
+									<DropdownMenu.Content align="end" sideOffset={6} class="w-56">
+										<DropdownMenu.Item disabled>Ver detalle</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Editar cliente</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Crear factura</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Crear presupuesto</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Copiar NIF/CIF</DropdownMenu.Item>
+										<DropdownMenu.Item disabled>Copiar email</DropdownMenu.Item>
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item disabled>
+											{client.isActive ? 'Archivar cliente' : 'Reactivar cliente'}
+										</DropdownMenu.Item>
+										<DropdownMenu.Item disabled variant="destructive">
+											Eliminar cliente
+										</DropdownMenu.Item>
+									</DropdownMenu.Content>
+								</DropdownMenu.Root>
+							</Table.Cell>
+						</tr>
 					{:else}
 						<Table.Row>
 							<Table.Cell colspan={visibleColumns.length} class="py-8 text-center text-muted-foreground">
