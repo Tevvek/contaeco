@@ -13,7 +13,7 @@ const TABLE_KEY = 'clients';
 const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
 const OPTIONAL_TEXT_SCHEMA = v.optional(v.pipe(v.string(), v.transform((value) => value.trim() || null)));
 const CLIENT_TYPE_SCHEMA = v.picklist(['company', 'self_employed', 'individual']);
-const CREATE_CLIENT_SCHEMA = v.object({
+const CLIENT_FORM_SCHEMA = v.object({
 	type: CLIENT_TYPE_SCHEMA,
 	displayName: v.pipe(v.string(), v.trim(), v.nonEmpty('El nombre visible es obligatorio')),
 	legalName: v.pipe(v.string(), v.trim(), v.nonEmpty('El nombre fiscal es obligatorio')),
@@ -33,6 +33,12 @@ const CREATE_CLIENT_SCHEMA = v.object({
 	currency: v.optional(v.pipe(v.string(), v.trim(), v.nonEmpty()), 'EUR'),
 	notes: OPTIONAL_TEXT_SCHEMA
 });
+const CREATE_CLIENT_SCHEMA = CLIENT_FORM_SCHEMA;
+const CLIENT_ID_SCHEMA = v.string();
+const UPDATE_CLIENT_SCHEMA = v.object({
+	id: CLIENT_ID_SCHEMA,
+	client: CLIENT_FORM_SCHEMA
+});
 
 // QUERIES
 /** Carga los clientes del usuario autenticado. */
@@ -40,6 +46,13 @@ export const getClients = authedQuery(async ({ user }) => {
 	return await db.query.clients.findMany({
 		where: eq(clients.userId, user.id),
 		orderBy: [asc(clients.displayName)]
+	});
+});
+
+/** Carga un cliente del usuario autenticado por id. */
+export const getClient = authedQuery(CLIENT_ID_SCHEMA, async ({ user, data: id }) => {
+	return await db.query.clients.findFirst({
+		where: and(eq(clients.id, id), eq(clients.userId, user.id))
 	});
 });
 
@@ -114,4 +127,36 @@ export const createClient = authedCommand(CREATE_CLIENT_SCHEMA, async ({ user, d
 	});
 
 	return { id };
+});
+
+/** Actualiza un cliente del usuario autenticado. */
+export const updateClient = authedCommand(UPDATE_CLIENT_SCHEMA, async ({ user, data }) => {
+	const [updatedClient] = await db
+		.update(clients)
+		.set({
+			type: data.client.type,
+			displayName: data.client.displayName,
+			legalName: data.client.legalName,
+			taxId: data.client.taxId,
+			email: data.client.email,
+			phone: data.client.phone,
+			website: data.client.website,
+			addressLine1: data.client.addressLine1,
+			addressLine2: data.client.addressLine2,
+			postalCode: data.client.postalCode,
+			city: data.client.city,
+			province: data.client.province,
+			country: data.client.country,
+			billingEmail: data.client.billingEmail,
+			paymentTermsDays: data.client.paymentTermsDays,
+			invoiceLanguage: data.client.invoiceLanguage,
+			currency: data.client.currency,
+			notes: data.client.notes
+		})
+		.where(and(eq(clients.id, data.id), eq(clients.userId, user.id)))
+		.returning();
+
+	void getClient(data.id).set(updatedClient);
+
+	return { id: data.id };
 });
