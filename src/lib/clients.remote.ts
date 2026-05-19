@@ -9,6 +9,21 @@ import { randomUUID } from 'node:crypto';
 // CONSTANTS
 const TABLE_KEY = 'clients';
 
+// HELPERS
+function canDeleteClientPlaceholder(client: { id: string }) {
+	// TODO: sustituir por una comprobación real con facturas/presupuestos asociados.
+	return client.id.charCodeAt(0) % 2 === 0;
+}
+
+function decorateClient<Client extends { id: string }>(client: Client) {
+	const canBeDeleted = canDeleteClientPlaceholder(client);
+	return {
+		...client,
+		canBeDeleted,
+		canBeArchived: !canBeDeleted
+	};
+}
+
 // SCHEMAS
 const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
 const OPTIONAL_TEXT_SCHEMA = v.optional(v.pipe(v.string(), v.transform((value) => value.trim() || null)));
@@ -40,20 +55,25 @@ const UPDATE_CLIENT_SCHEMA = v.object({
 	client: CLIENT_FORM_SCHEMA
 });
 
+
 // QUERIES
 /** Carga los clientes del usuario autenticado. */
 export const getClients = authedQuery(async ({ user }) => {
-	return await db.query.clients.findMany({
+	const clientRows = await db.query.clients.findMany({
 		where: eq(clients.userId, user.id),
 		orderBy: [asc(clients.displayName)]
 	});
+
+	return clientRows.map(decorateClient);
 });
 
 /** Carga un cliente del usuario autenticado por id. */
 export const getClient = authedQuery(CLIENT_ID_SCHEMA, async ({ user, data: id }) => {
-	return await db.query.clients.findFirst({
+	const client = await db.query.clients.findFirst({
 		where: and(eq(clients.id, id), eq(clients.userId, user.id))
 	});
+
+	return client ? decorateClient(client) : client;
 });
 
 /** Carga las columnas visibles preferidas del usuario. */
@@ -156,7 +176,63 @@ export const updateClient = authedCommand(UPDATE_CLIENT_SCHEMA, async ({ user, d
 		.where(and(eq(clients.id, data.id), eq(clients.userId, user.id)))
 		.returning();
 
-	void getClient(data.id).set(updatedClient);
+	if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
+	void getClient(data.id).set(decorateClient(updatedClient));
+	await getClientsListData().refresh();
 
 	return { id: data.id };
+});
+
+async function updateClientActiveStatus(id: string, userId: string, isActive: boolean) {
+	const [updatedClient] = await db
+		.update(clients)
+		.set({ isActive })
+		.where(and(eq(clients.id, id), eq(clients.userId, userId)))
+		.returning();
+
+	if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
+	const decoratedClient = decorateClient(updatedClient);
+	void getClient(id).set(decoratedClient);
+	await getClientsListData().refresh();
+	return { id };
+}
+
+/** Archiva un cliente del usuario autenticado. */
+export const archiveClient = authedCommand(CLIENT_ID_SCHEMA, async ({ user, data: id }) => {
+	const client = await db.query.clients.findFirst({
+		where: and(eq(clients.id, id), eq(clients.userId, user.id))
+	});
+
+	if (!client) throw new Error('No se ha encontrado el cliente.');
+	if (!decorateClient(client).canBeArchived) {
+		throw new Error('No se puede archivar este cliente.');
+	}
+
+	return await updateClientActiveStatus(id, user.id, false);
+});
+
+/** Reactiva un cliente del usuario autenticado. */
+export const reactivateClient = authedCommand(CLIENT_ID_SCHEMA, async ({ user, data: id }) => {
+	const client = await db.query.clients.findFirst({
+		where: and(eq(clients.id, id), eq(clients.userId, user.id))
+	});
+
+	if (!client) throw new Error('No se ha encontrado el cliente.');
+	return await updateClientActiveStatus(id, user.id, true);
+});
+
+/** Elimina un cliente del usuario autenticado. */
+export const deleteClient = authedCommand(CLIENT_ID_SCHEMA, async ({ user, data: id }) => {
+	const client = await db.query.clients.findFirst({
+		where: and(eq(clients.id, id), eq(clients.userId, user.id))
+	});
+
+	if (!client) throw new Error('No se ha encontrado el cliente.');
+	if (!canDeleteClientPlaceholder(client)) {
+		throw new Error('No se puede eliminar este cliente porque tiene documentos asociados.');
+	}
+
+	await db.delete(clients).where(and(eq(clients.id, id), eq(clients.userId, user.id)));
+	await getClientsListData().refresh();
+	return { id };
 });

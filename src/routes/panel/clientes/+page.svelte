@@ -50,12 +50,14 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { useSearchParams } from 'runed/kit';
 	import { goto } from '$app/navigation';
 	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { AlertDialog } from 'bits-ui';
+	import { toast } from 'svelte-sonner';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Table from '$lib/components/ui/table';
 	import {
@@ -64,7 +66,7 @@
 		REQUIRED_CLIENT_COLUMN_KEYS,
 		type ClientColumnKey
 	} from '$lib/clients.constants';
-	import { getClientsListData, saveClientColumns } from '$lib/clients.remote';
+	import { archiveClient, deleteClient, getClientsListData, reactivateClient, saveClientColumns } from '$lib/clients.remote';
 	import { CLIENTS_SEARCH_PARAMS_SCHEMA } from '$lib/clients.search-params';
 	import type { PageData } from './$types';
 
@@ -82,12 +84,42 @@
 	let actionMenuClientId = $state<string | null>(null);
 	let clientPendingDelete = $state<Client | null>(null);
 	let clientPendingArchive = $state<Client | null>(null);
+	let clientActionPending = $state<'delete' | 'archive' | 'reactivate' | null>(null);
+	let deleteActionButtonRef = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
+	let archiveActionButtonRef = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
+	let deleteActionButtonWidth = $state<number | null>(null);
+	let archiveActionButtonWidth = $state<number | null>(null);
+	let archiveActionButtonWidthLabel = $state<string | null>(null);
 	let uiParams = $state({ ...untrack(() => data.initialSearchParams) });
 
 	const visibleColumns: ClientColumnKey[] = $derived(localVisibleColumns ?? (clientsListDataQuery.current?.visibleColumns as ClientColumnKey[] | null | undefined) ?? CLIENT_COLUMN_KEYS);
 	const visible = $derived(
 		Object.fromEntries(CLIENT_COLUMNS.map(([key]) => [key, visibleColumns.includes(key)])) as Record<string, boolean>
 	);
+	const archiveActionLabel = $derived(clientPendingArchive?.isActive ? 'Archivar cliente' : 'Reactivar cliente');
+	const deleteActionButtonStyle = $derived(deleteActionButtonWidth ? `width: ${deleteActionButtonWidth}px;` : undefined);
+	const archiveActionButtonStyle = $derived(archiveActionButtonWidth ? `width: ${archiveActionButtonWidth}px;` : undefined);
+
+	$effect(() => {
+		if (!clientPendingDelete || clientActionPending || deleteActionButtonWidth || !deleteActionButtonRef) return;
+
+		void tick().then(() => {
+			if (!clientPendingDelete || clientActionPending || deleteActionButtonWidth || !deleteActionButtonRef) return;
+			deleteActionButtonWidth = deleteActionButtonRef.getBoundingClientRect().width;
+		});
+	});
+
+	$effect(() => {
+		if (!clientPendingArchive || clientActionPending || !archiveActionButtonRef) return;
+		if (archiveActionButtonWidth && archiveActionButtonWidthLabel === archiveActionLabel) return;
+		archiveActionButtonWidth = null;
+		archiveActionButtonWidthLabel = archiveActionLabel;
+
+		void tick().then(() => {
+			if (!clientPendingArchive || clientActionPending || !archiveActionButtonRef) return;
+			archiveActionButtonWidth = archiveActionButtonRef.getBoundingClientRect().width;
+		});
+	});
 
 	function clientMatchesFilters(client: Client) {
 		const matchesSearch = clientMatchesSearch(client, uiParams.buscar);
@@ -125,12 +157,58 @@
 		await saveClientColumns(next);
 	}
 
-	function canDeleteClientPlaceholder(client: Client) {
-		// TODO: cuando existan facturas y presupuestos, sustituir este placeholder por una
-		// comprobación real de si el cliente tiene documentos asociados. Si tiene facturas
-		// o presupuestos, solo debe permitirse archivar/reactivar; si no tiene documentos,
-		// se puede permitir eliminar.
-		return client.id.charCodeAt(0) % 2 === 0;
+	function canDeleteClient(client: Client) {
+		return client.canBeDeleted;
+	}
+	function clientToastLabel(client: Client) {
+		return client.displayName || client.legalName || client.taxId || client.id || 'Cliente';
+	}
+	async function confirmDeleteClient() {
+		if (!clientPendingDelete || clientActionPending) return;
+		const clientLabel = clientToastLabel(clientPendingDelete);
+		clientActionPending = 'delete';
+		try {
+			await deleteClient(clientPendingDelete.id);
+			toast.success(`Cliente eliminado: ${clientLabel}`);
+			clientPendingDelete = null;
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : `No se puede eliminar: ${clientLabel}`);
+		} finally {
+			clientActionPending = null;
+		}
+	}
+	async function confirmArchiveClient() {
+		if (!clientPendingArchive || clientActionPending) return;
+		const clientLabel = clientToastLabel(clientPendingArchive);
+		clientActionPending = 'archive';
+		try {
+			await archiveClient(clientPendingArchive.id);
+			toast.success(`Cliente archivado: ${clientLabel}`);
+			clientPendingArchive = null;
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : `No se puede archivar: ${clientLabel}`);
+		} finally {
+			clientActionPending = null;
+		}
+	}
+	async function confirmReactivateClient() {
+		if (!clientPendingArchive || clientActionPending) return;
+		const clientLabel = clientToastLabel(clientPendingArchive);
+		clientActionPending = 'reactivate';
+		try {
+			await reactivateClient(clientPendingArchive.id);
+			toast.success(`Cliente reactivado: ${clientLabel}`);
+			clientPendingArchive = null;
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : `No se puede reactivar: ${clientLabel}`);
+		} finally {
+			clientActionPending = null;
+		}
+	}
+	async function confirmArchiveOrReactivateClient() {
+		if (!clientPendingArchive) return;
+		if (clientPendingArchive.isActive) await confirmArchiveClient();
+		else await confirmReactivateClient();
 	}
 </script>
 
@@ -282,7 +360,7 @@
 											}}>Enviar email</DropdownMenu.Item
 										>
 										<DropdownMenu.Separator />
-										{#if canDeleteClientPlaceholder(client)}
+										{#if canDeleteClient(client)}
 											<DropdownMenu.Item
 												variant="destructive"
 												onSelect={() => {
@@ -346,25 +424,38 @@
 		</div>
 	{/if}
 
-	<AlertDialog.Root open={!!clientPendingDelete} onOpenChange={(open) => { if (!open) clientPendingDelete = null; }}>
+	<AlertDialog.Root open={!!clientPendingDelete} onOpenChange={(open) => { if (!open && !clientActionPending) clientPendingDelete = null; }}>
 		<AlertDialog.Portal>
-			<AlertDialog.Overlay class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onclick={() => (clientPendingDelete = null)} />
+			<AlertDialog.Overlay class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onclick={() => { if (!clientActionPending) clientPendingDelete = null; }} />
 			<AlertDialog.Content class="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg">
 				<AlertDialog.Title class="text-lg font-semibold">Eliminar cliente</AlertDialog.Title>
 				<AlertDialog.Description class="text-sm text-muted-foreground">
 					Estás a punto de eliminar a {clientPendingDelete?.displayName}. No hay facturas ni presupuestos pendientes para este cliente, por lo que podemos eliminarlo. Si quieres usarlo de nuevo más adelante, tendrás que crearlo otra vez.
 				</AlertDialog.Description>
 				<div class="flex justify-end gap-2">
-					<AlertDialog.Cancel class={buttonVariants({ variant: 'outline' })}>Cancelar</AlertDialog.Cancel>
-					<AlertDialog.Action class={buttonVariants({ variant: 'destructive' })}>Eliminar cliente</AlertDialog.Action>
+					<AlertDialog.Cancel class={buttonVariants({ variant: 'outline' })} disabled={!!clientActionPending}>Cancelar</AlertDialog.Cancel>
+					<Button
+						bind:ref={deleteActionButtonRef}
+						style={deleteActionButtonStyle}
+						variant="destructive"
+						disabled={!!clientActionPending}
+						onclick={confirmDeleteClient}
+					>
+						{#if clientActionPending === 'delete'}
+							<LoaderCircleIcon class="size-4 animate-spin" />
+							<span class="sr-only">Eliminando</span>
+						{:else}
+							Eliminar cliente
+						{/if}
+					</Button>
 				</div>
 			</AlertDialog.Content>
 		</AlertDialog.Portal>
 	</AlertDialog.Root>
 
-	<AlertDialog.Root open={!!clientPendingArchive} onOpenChange={(open) => { if (!open) clientPendingArchive = null; }}>
+	<AlertDialog.Root open={!!clientPendingArchive} onOpenChange={(open) => { if (!open && !clientActionPending) clientPendingArchive = null; }}>
 		<AlertDialog.Portal>
-			<AlertDialog.Overlay class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onclick={() => (clientPendingArchive = null)} />
+			<AlertDialog.Overlay class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onclick={() => { if (!clientActionPending) clientPendingArchive = null; }} />
 			<AlertDialog.Content class="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg">
 				<AlertDialog.Title class="text-lg font-semibold">
 					{clientPendingArchive?.isActive ? 'Archivar cliente' : 'Reactivar cliente'}
@@ -373,10 +464,21 @@
 					No podemos eliminar a {clientPendingArchive?.displayName} porque ya tiene presupuestos o facturas asociados. Lo más seguro es {clientPendingArchive?.isActive ? 'archivarlo para esconderlo de los listados habituales' : 'reactivarlo para volver a usarlo'} sin perder su historial.
 				</AlertDialog.Description>
 				<div class="flex justify-end gap-2">
-					<AlertDialog.Cancel class={buttonVariants({ variant: 'outline' })}>Cancelar</AlertDialog.Cancel>
-					<AlertDialog.Action class={buttonVariants({ variant: 'destructive' })}>
-						{clientPendingArchive?.isActive ? 'Archivar cliente' : 'Reactivar cliente'}
-					</AlertDialog.Action>
+					<AlertDialog.Cancel class={buttonVariants({ variant: 'outline' })} disabled={!!clientActionPending}>Cancelar</AlertDialog.Cancel>
+					<Button
+						bind:ref={archiveActionButtonRef}
+						style={archiveActionButtonStyle}
+						variant="destructive"
+						disabled={!!clientActionPending}
+						onclick={confirmArchiveOrReactivateClient}
+					>
+						{#if clientActionPending === 'archive' || clientActionPending === 'reactivate'}
+							<LoaderCircleIcon class="size-4 animate-spin" />
+							<span class="sr-only">Procesando</span>
+						{:else}
+							{archiveActionLabel}
+						{/if}
+					</Button>
 				</div>
 			</AlertDialog.Content>
 		</AlertDialog.Portal>
