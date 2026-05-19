@@ -1,3 +1,16 @@
+<script module lang="ts">
+	import { defineBreadcrumb } from '$lib/breadcrumb';
+	import { getClient } from '$lib/clients.remote';
+
+	export const breadcrumb = defineBreadcrumb(async (page, href) => {
+		const client = await getClient(page.params.id ?? '');
+		return {
+			label: client?.displayName || client?.legalName || client?.taxId || page.params.id || 'Cliente',
+			href
+		};
+	});
+</script>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -5,8 +18,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
-	import { setClientBreadcrumbLabel } from '$lib/client-breadcrumb-overrides.svelte';
-	import { getClient, updateClient } from '$lib/clients.remote';
+	import { updateClient } from '$lib/clients.remote';
 
 	type ClientType = 'company' | 'self_employed' | 'individual';
 
@@ -83,7 +95,6 @@
 				id: client.id,
 				client: updatedClient
 			});
-			setClientBreadcrumbLabel(client.id, updatedClient.displayName || updatedClient.legalName || updatedClient.taxId || client.id);
 			await goto(`/panel/clientes/${client.id}`);
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : 'No se ha podido guardar el cliente.';

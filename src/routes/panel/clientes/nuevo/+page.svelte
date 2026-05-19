@@ -1,3 +1,9 @@
+<script module lang="ts">
+	import { defineBreadcrumb } from '$lib/breadcrumb';
+
+	export const breadcrumb = defineBreadcrumb({ label: 'Nuevo cliente', href: '/panel/clientes/nuevo' });
+</script>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';

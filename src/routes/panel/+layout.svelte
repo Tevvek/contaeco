@@ -1,7 +1,13 @@
+<script module lang="ts">
+	import { defineBreadcrumb } from '$lib/breadcrumb';
+
+	export const breadcrumb = defineBreadcrumb({ label: 'Panel', href: '/panel/principal' });
+</script>
+
 <script lang="ts">
-	import * as Sidebar from "$lib/components/ui/sidebar/index.js";
-	import AppSidebar from "$lib/components/app-sidebar.svelte";
-	import SiteHeader from "$lib/components/site-header.svelte";
+	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import AppSidebar from '$lib/components/app-sidebar.svelte';
+	import SiteHeader from '$lib/components/site-header.svelte';
 
 	let { children } = $props();
 </script>
