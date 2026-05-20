@@ -6,7 +6,6 @@
 	import DashboardIcon from "@tabler/icons-svelte/icons/dashboard";
 	import ReceiptIcon from "@tabler/icons-svelte/icons/receipt-2";
 	import SettingsIcon from "@tabler/icons-svelte/icons/settings";
-	import ToolsIcon from "@tabler/icons-svelte/icons/tools";
 	import UsersIcon from "@tabler/icons-svelte/icons/users";
 	import NavMain from "./nav-main.svelte";
 	import NavSecondary from "./nav-secondary.svelte";
@@ -36,9 +35,9 @@
 				icon: UsersIcon,
 			},
 			{
-				title: "Servicios",
-				url: "/panel/servicios",
-				icon: ToolsIcon,
+				title: "Conceptos",
+				url: "/panel/conceptos",
+				icon: BriefcaseIcon,
 			},
 		],
 		navSecondary: [
