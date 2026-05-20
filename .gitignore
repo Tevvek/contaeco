@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 
 # Pi local artifacts
 .pi/
+
+# Local agent skills
+.agents/
