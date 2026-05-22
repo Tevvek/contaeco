@@ -1,0 +1,1 @@
+- Never use `npm` or `npx`, use `bun` and `bunx` for everything
