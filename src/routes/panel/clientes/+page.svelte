@@ -1,8 +1,16 @@
 <script lang="ts">
-	import ClientsList from '$lib/components/clients/clients-list.svelte';
-	import type { PageData } from './$types';
-
-	let { data }: { data: PageData } = $props();
+	import { resolve } from '$app/paths';
+	import { Button } from '$lib/components/ui/button';
 </script>
 
-<ClientsList initialSearchParams={data.initialSearchParams} />
+<main class="flex flex-col gap-4 p-4 md:p-6">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div>
+			<h1 class="text-2xl font-semibold tracking-tight">Clientes</h1>
+			<p class="text-sm text-muted-foreground">
+				Gestiona clientes habituales para presupuestos y facturas.
+			</p>
+		</div>
+		<Button href={resolve('/panel/clientes/nuevo')}>Añadir cliente</Button>
+	</div>
+</main>

@@ -1,13 +1,9 @@
-import { CLIENT_COLUMN_KEYS, REQUIRED_CLIENT_COLUMN_KEYS } from '$lib/clients.constants';
 import { authedCommand, authedQuery } from '$lib/remote.utils';
 import * as v from 'valibot';
 import { db } from '$lib/server/db';
-import { clients, userTablePreferences } from '$lib/server/db/schema';
+import { clients } from '$lib/server/db/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-
-// CONSTANTS
-const TABLE_KEY = 'clients';
 
 // HELPERS
 function canDeleteClientPlaceholder(client: { id: string }) {
@@ -25,8 +21,12 @@ function decorateClient<Client extends { id: string }>(client: Client) {
 }
 
 // SCHEMAS
-const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
-const OPTIONAL_TEXT_SCHEMA = v.optional(v.pipe(v.string(), v.transform((value) => value.trim() || null)));
+const OPTIONAL_TEXT_SCHEMA = v.optional(
+	v.pipe(
+		v.string(),
+		v.transform((value) => value.trim() || null)
+	)
+);
 const CLIENT_TYPE_SCHEMA = v.picklist(['company', 'self_employed', 'individual']);
 const CLIENT_FORM_SCHEMA = v.object({
 	type: CLIENT_TYPE_SCHEMA,
@@ -55,7 +55,6 @@ const UPDATE_CLIENT_SCHEMA = v.object({
 	client: CLIENT_FORM_SCHEMA
 });
 
-
 // QUERIES
 /** Carga los clientes del usuario autenticado. */
 export const getClients = authedQuery(async ({ user }) => {
@@ -76,49 +75,7 @@ export const getClient = authedQuery(CLIENT_ID_SCHEMA, async ({ user, data: id }
 	return client ? decorateClient(client) : client;
 });
 
-/** Carga las columnas visibles preferidas del usuario. */
-export const getClientColumns = authedQuery(async ({ user }) => {
-	const preference = await db.query.userTablePreferences.findFirst({
-		where: and(eq(userTablePreferences.userId, user.id), eq(userTablePreferences.tableKey, TABLE_KEY))
-	});
-
-	return preference?.visibleColumns ?? null;
-});
-
-/** Carga los datos necesarios para pintar el listado. */
-export const getClientsListData = authedQuery(async () => {
-	const [clientRows, visibleColumns] = await Promise.all([getClients(), getClientColumns()]);
-
-	return {
-		clients: clientRows,
-		visibleColumns: visibleColumns ? [...new Set([...visibleColumns, ...REQUIRED_CLIENT_COLUMN_KEYS])] : null
-	};
-});
-
 // COMMANDS
-/** Guarda las columnas visibles seleccionadas. */
-export const saveClientColumns = authedCommand(VISIBLE_CLIENT_COLUMNS_SCHEMA, async ({ user, data }) => {
-	const visibleColumns = [...new Set([...data, ...REQUIRED_CLIENT_COLUMN_KEYS])];
-
-	await db
-		.insert(userTablePreferences)
-		.values({
-			id: randomUUID(),
-			userId: user.id,
-			tableKey: TABLE_KEY,
-			visibleColumns
-		})
-		.onConflictDoUpdate({
-			target: [userTablePreferences.userId, userTablePreferences.tableKey],
-			set: {
-				visibleColumns,
-				updatedAt: new Date()
-			}
-		});
-
-	return { success: true };
-});
-
 /** Crea un cliente para el usuario autenticado. */
 export const createClient = authedCommand(CREATE_CLIENT_SCHEMA, async ({ user, data }) => {
 	const id = randomUUID();
@@ -178,7 +135,6 @@ export const updateClient = authedCommand(UPDATE_CLIENT_SCHEMA, async ({ user, d
 
 	if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
 	void getClient(data.id).set(decorateClient(updatedClient));
-	await getClientsListData().refresh();
 
 	return { id: data.id };
 });
@@ -193,7 +149,6 @@ async function updateClientActiveStatus(id: string, userId: string, isActive: bo
 	if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
 	const decoratedClient = decorateClient(updatedClient);
 	void getClient(id).set(decoratedClient);
-	await getClientsListData().refresh();
 	return { id };
 }
 
@@ -233,6 +188,5 @@ export const deleteClient = authedCommand(CLIENT_ID_SCHEMA, async ({ user, data:
 	}
 
 	await db.delete(clients).where(and(eq(clients.id, id), eq(clients.userId, user.id)));
-	await getClientsListData().refresh();
 	return { id };
 });
