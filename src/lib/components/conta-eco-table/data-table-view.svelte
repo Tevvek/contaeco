@@ -1,6 +1,7 @@
 <script lang="ts" generics="TData extends { id: string }">
-	import { useDataTable } from './context.svelte.js';
-	import FlexRender from './flex-render.svelte';
+	import { FlexRender } from '$lib/components/ui/data-table';
+	import * as Table from '$lib/components/ui/table';
+	import { useDataTable } from './context.svelte';
 
 	const dataTable = useDataTable<TData>();
 	const table = $derived(dataTable.table);
@@ -10,33 +11,33 @@
 	const emptyColSpan = $derived(table.getAllLeafColumns().length || 1);
 </script>
 
-<table>
-	<thead>
+<Table.Root>
+	<Table.Header>
 		{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
-			<tr>
+			<Table.Row>
 				{#each headerGroup.headers as header (header.id)}
-					<th colspan={header.colSpan} scope="col">
+					<Table.Head colspan={header.colSpan} scope="col">
 						{#if !header.isPlaceholder}
 							<FlexRender content={header.column.columnDef.header} context={header.getContext()} />
 						{/if}
-					</th>
+					</Table.Head>
 				{/each}
-			</tr>
+			</Table.Row>
 		{/each}
-	</thead>
-	<tbody>
+	</Table.Header>
+	<Table.Body>
 		{#each table.getRowModel().rows as row (row.id)}
-			<tr>
+			<Table.Row>
 				{#each row.getVisibleCells() as cell (cell.id)}
-					<td>
+					<Table.Cell>
 						<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
-					</td>
+					</Table.Cell>
 				{/each}
-			</tr>
+			</Table.Row>
 		{:else}
-			<tr>
-				<td colspan={emptyColSpan}>{dataTable.emptyMessage}</td>
-			</tr>
+			<Table.Row>
+				<Table.Cell colspan={emptyColSpan}>{dataTable.emptyMessage}</Table.Cell>
+			</Table.Row>
 		{/each}
-	</tbody>
-</table>
+	</Table.Body>
+</Table.Root>

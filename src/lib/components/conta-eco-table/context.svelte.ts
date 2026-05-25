@@ -5,7 +5,7 @@ import {
 	type RowData,
 	type Table
 } from '@tanstack/table-core';
-import { createSvelteTable } from './data-table.svelte.js';
+import { createSvelteTable } from '$lib/components/ui/data-table';
 
 // -----
 // TYPES

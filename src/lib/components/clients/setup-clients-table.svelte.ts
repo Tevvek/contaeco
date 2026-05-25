@@ -1,5 +1,5 @@
 import { getClients } from '$lib/clients.remote';
-import { setupDataTable } from '$lib/components/data-table/context.svelte.js';
+import { setupDataTable } from '$lib/components/conta-eco-table/context.svelte';
 import type { ColumnDef } from '@tanstack/table-core';
 
 type Client = {
