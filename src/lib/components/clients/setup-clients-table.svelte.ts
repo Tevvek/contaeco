@@ -42,13 +42,13 @@ function emptyText(value: string | null | undefined) {
 
 const columns: ColumnDef<Client>[] = [
 	{
+		accessorKey: 'displayName',
+		header: 'Nombre'
+	},
+	{
 		accessorKey: 'type',
 		header: 'Tipo',
 		cell: ({ getValue }) => CLIENT_TYPE_LABELS[getValue<ClientType>()]
-	},
-	{
-		accessorKey: 'displayName',
-		header: 'Nombre'
 	},
 	{
 		accessorKey: 'legalName',
