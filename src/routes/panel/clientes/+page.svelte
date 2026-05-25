@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ClientsTable from '$lib/components/clients/clients-table.svelte';
 	import { Button } from '$lib/components/ui/button';
 </script>
 
@@ -13,4 +14,6 @@
 		</div>
 		<Button href={resolve('/panel/clientes/nuevo')}>Añadir cliente</Button>
 	</div>
+
+	<ClientsTable />
 </main>
