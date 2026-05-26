@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import {
 	getCoreRowModel,
+	getFilteredRowModel,
 	type ColumnDef,
 	type RowData,
 	type Table
@@ -19,9 +20,15 @@ type DataTableRemote<TData extends DataTableRow> = {
 	current: TData[] | null | undefined;
 };
 
+type DataTableFilterConfig<TData extends DataTableRow> = {
+	fields: Extract<keyof TData, string>[];
+	placeholder?: string;
+};
+
 export type DataTableStateConfig<TData extends DataTableRow> = {
 	remote: DataTableRemote<TData>;
 	columns: ColumnDef<TData>[];
+	filter?: DataTableFilterConfig<TData>;
 	emptyMessage?: string;
 };
 
@@ -32,8 +39,11 @@ export type DataTableStateConfig<TData extends DataTableRow> = {
 class DataTableState<TData extends DataTableRow> {
 	readonly remote: DataTableRemote<TData>;
 	readonly columns: ColumnDef<TData>[];
+	readonly filter: DataTableFilterConfig<TData> | null;
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
+
+	globalFilter = $state('');
 
 	// Normalize the remote shape into the plain array TanStack expects.
 	// Keeping this named makes the class read in table terms instead of remote-query terms.
@@ -42,11 +52,13 @@ class DataTableState<TData extends DataTableRow> {
 	constructor(config: DataTableStateConfig<TData>) {
 		this.remote = config.remote;
 		this.columns = config.columns;
+		this.filter = config.filter ?? null;
 		this.emptyMessage = config.emptyMessage ?? 'No hay resultados.';
 
 		// The getter inside createSvelteTable has its own `this` context.
 		// Capture the class instance through an arrow function so the table always reads the latest data.
 		const getData = () => this.data;
+		const getGlobalFilter = () => this.globalFilter;
 
 		this.table = createSvelteTable({
 			// DATA
@@ -57,10 +69,38 @@ class DataTableState<TData extends DataTableRow> {
 
 			// PLUGINS
 			getCoreRowModel: getCoreRowModel(),
+			getFilteredRowModel: getFilteredRowModel(),
+
+			// FILTERING
+			globalFilterFn: 'includesString',
+			getColumnCanGlobalFilter: (column) => this.filter?.fields.includes(column.id as Extract<keyof TData, string>) ?? false,
+			onGlobalFilterChange: (updater) => {
+				if (updater instanceof Function) this.globalFilter = updater(this.globalFilter);
+				else this.globalFilter = updater;
+			},
+			state: {
+				get globalFilter() {
+					return getGlobalFilter();
+				}
+			},
 
 			// INTERNAL
 			getRowId: (row) => row.id
 		});
+	}
+
+	get filterPlaceholder() {
+		return this.filter?.placeholder ?? 'Filtrar...';
+	}
+
+	get filterValue() {
+		return this.globalFilter;
+	}
+
+	setFilterValue(value: string) {
+		if (!this.filter) return;
+
+		this.table.setGlobalFilter(value);
 	}
 }
 
@@ -75,9 +115,12 @@ const [getDataTableContext, setDataTableContext] = createContext<DataTableState<
 // ----------
 
 export function setupDataTable<TData extends DataTableRow>(config: DataTableStateConfig<TData>) {
+	// Svelte contexts are created once, so the tuple uses the base row shape.
+	// Cast at the boundary to keep each table setup strongly typed for its own row model.
 	return setDataTableContext(new DataTableState(config) as unknown as DataTableState<DataTableRow>);
 }
 
-export function useDataTable<TData extends DataTableRow>() {
+export function getDataTable<TData extends DataTableRow>() {
+	// Consumers choose the row type that matches the setup function used above them.
 	return getDataTableContext() as unknown as DataTableState<TData>;
 }

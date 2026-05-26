@@ -1,15 +1,18 @@
 <script lang="ts" generics="TData extends { id: string }">
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
-	import { useDataTable } from './context.svelte';
+	import DataTableFilter from './data-table-filter.svelte';
+	import { getDataTable } from './context.svelte';
 
-	const dataTable = useDataTable<TData>();
+	const dataTable = getDataTable<TData>();
 	const table = $derived(dataTable.table);
 
 	// This generic renderer gets only the table instance from context, not the original columns array.
 	// Use TanStack's leaf columns to match the actual body columns, including future grouped headers.
 	const emptyColSpan = $derived(table.getAllLeafColumns().length || 1);
 </script>
+
+<DataTableFilter />
 
 <div class="rounded-md border">
 	<Table.Root>

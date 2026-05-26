@@ -137,6 +137,24 @@ const columns: ColumnDef<Client>[] = [
 export function setupClientsTable() {
 	setupDataTable<Client>({
 		remote: getClients(),
-		columns
+		columns,
+		filter: {
+			fields: [
+				'displayName',
+				'legalName',
+				'taxId',
+				'email',
+				'phone',
+				'website',
+				'addressLine1',
+				'addressLine2',
+				'postalCode',
+				'city',
+				'province',
+				'country',
+				'billingEmail',
+				'notes'
+			],
+		}
 	});
 }

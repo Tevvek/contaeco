@@ -1,2 +1,3 @@
+export { default as DataTableFilter } from './data-table-filter.svelte';
 export { default as DataTableView } from './data-table-view.svelte';
-export { setupDataTable, useDataTable } from './context.svelte';
+export { getDataTable, setupDataTable } from './context.svelte';
