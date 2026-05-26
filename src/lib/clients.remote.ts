@@ -54,6 +54,10 @@ const UPDATE_CLIENT_SCHEMA = v.object({
 	id: CLIENT_ID_SCHEMA,
 	client: CLIENT_FORM_SCHEMA
 });
+const UPDATE_CLIENT_FAVORITE_SCHEMA = v.object({
+	id: CLIENT_ID_SCHEMA,
+	isFavorite: v.boolean()
+});
 
 // QUERIES
 /** Carga los clientes del usuario autenticado. */
@@ -138,6 +142,24 @@ export const updateClient = authedCommand(UPDATE_CLIENT_SCHEMA, async ({ user, d
 
 	return { id: data.id };
 });
+
+export const updateClientFavorite = authedCommand(
+	UPDATE_CLIENT_FAVORITE_SCHEMA,
+	async ({ user, data }) => {
+		const [updatedClient] = await db
+			.update(clients)
+			.set({ isFavorite: data.isFavorite })
+			.where(and(eq(clients.id, data.id), eq(clients.userId, user.id)))
+			.returning();
+
+		if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
+		// Keeps the individual client detail query coherent if that cache entry exists.
+		void getClient(data.id).set(decorateClient(updatedClient));
+		// Refreshes the clients list query that backs the table row clicked by the user.
+		void getClients().refresh();
+		return { id: data.id, isFavorite: data.isFavorite };
+	}
+);
 
 async function updateClientActiveStatus(id: string, userId: string, isActive: boolean) {
 	const [updatedClient] = await db

@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import type { RemoteQueryUpdate } from '@sveltejs/kit';
 import {
 	getCoreRowModel,
 	getFilteredRowModel,
@@ -20,6 +21,7 @@ type DataTableRow = RowData & {
 
 type DataTableRemote<TData extends DataTableRow> = {
 	current: TData[] | null | undefined;
+	withOverride: (update: (current: TData[]) => TData[]) => () => void;
 };
 
 type DataTableFilterConfig<TData extends DataTableRow> = {
@@ -31,6 +33,18 @@ type DataTableSortConfig<TData extends DataTableRow> = {
 	fields: Extract<keyof TData, string>[];
 };
 
+type DataTableMutationResult = Promise<unknown> & {
+	updates: (...updates: RemoteQueryUpdate[]) => Promise<unknown>;
+};
+
+type DataTableFavoriteConfig<TData extends DataTableRow> = {
+	update: (params: { id: string; row: TData; isFavorite: boolean }) => DataTableMutationResult;
+	getValue?: (row: TData) => boolean;
+	setValue?: (row: TData, isFavorite: boolean) => TData;
+	addLabel?: string;
+	removeLabel?: string;
+};
+
 type GlobalFilterState = string;
 
 export type DataTableStateConfig<TData extends DataTableRow> = {
@@ -38,6 +52,7 @@ export type DataTableStateConfig<TData extends DataTableRow> = {
 	columns: ColumnDef<TData>[];
 	filter?: DataTableFilterConfig<TData>;
 	sort?: DataTableSortConfig<TData>;
+	favorite?: DataTableFavoriteConfig<TData>;
 	emptyMessage?: string;
 };
 
@@ -56,6 +71,14 @@ function getColumnId<TData extends DataTableRow>(column: ColumnDef<TData>) {
 	return columnWithId.id ?? columnWithId.accessorKey;
 }
 
+function getDefaultFavoriteValue<TData extends DataTableRow>(row: TData) {
+	return 'isFavorite' in row && row.isFavorite === true;
+}
+
+function setDefaultFavoriteValue<TData extends DataTableRow>(row: TData, isFavorite: boolean) {
+	return { ...row, isFavorite } as TData;
+}
+
 // -----
 // STATE
 // -----
@@ -65,6 +88,7 @@ class DataTableState<TData extends DataTableRow> {
 	readonly columns: ColumnDef<TData>[];
 	readonly filter: DataTableFilterConfig<TData> | null;
 	readonly sort: DataTableSortConfig<TData> | null;
+	readonly favorite: DataTableFavoriteConfig<TData> | null;
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
 
@@ -79,6 +103,7 @@ class DataTableState<TData extends DataTableRow> {
 		this.remote = config.remote;
 		this.filter = config.filter ?? null;
 		this.sort = config.sort ?? null;
+		this.favorite = config.favorite ?? null;
 		this.columns = config.columns.map((column) => {
 			const columnId = getColumnId(column);
 
@@ -153,6 +178,42 @@ class DataTableState<TData extends DataTableRow> {
 		if (!this.filter) return;
 
 		this.table.setGlobalFilter(value);
+	}
+
+	withOverride(update: (current: TData[]) => TData[]) {
+		return this.remote.withOverride((current) => update(current ?? []));
+	}
+
+	get favoriteAddLabel() {
+		return this.favorite?.addLabel ?? 'Marcar como favorito';
+	}
+
+	get favoriteRemoveLabel() {
+		return this.favorite?.removeLabel ?? 'Quitar de favoritos';
+	}
+
+	getFavoriteValue(row: TData) {
+		return this.favorite?.getValue?.(row) ?? getDefaultFavoriteValue(row);
+	}
+
+	setFavoriteValue(row: TData, isFavorite: boolean) {
+		return this.favorite?.setValue?.(row, isFavorite) ?? setDefaultFavoriteValue(row, isFavorite);
+	}
+
+	async toggleFavorite(row: TData) {
+		if (!this.favorite) return;
+
+		const nextFavorite = !this.getFavoriteValue(row);
+
+		await this.favorite
+			.update({ id: row.id, row, isFavorite: nextFavorite })
+			.updates(
+				this.withOverride((rows) =>
+					rows.map((currentRow) =>
+						currentRow.id === row.id ? this.setFavoriteValue(currentRow, nextFavorite) : currentRow
+					)
+				)
+			);
 	}
 }
 

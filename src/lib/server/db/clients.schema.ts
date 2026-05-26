@@ -35,6 +35,7 @@ export const clients = pgTable(
 		currency: text('currency').notNull().default('EUR'),
 
 		notes: text('notes'),
+		isFavorite: boolean('is_favorite').notNull().default(false),
 		isActive: boolean('is_active').notNull().default(true),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at')

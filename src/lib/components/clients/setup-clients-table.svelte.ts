@@ -1,5 +1,6 @@
-import { getClients } from '$lib/clients.remote';
-import { setupDataTable } from '$lib/components/conta-eco-table/context.svelte';
+import { getClients, updateClientFavorite } from '$lib/clients.remote';
+import { DataTableFavoriteButton, setupDataTable } from '$lib/components/conta-eco-table';
+import { renderComponent } from '$lib/components/ui/data-table';
 import type { ColumnDef } from '@tanstack/table-core';
 
 type ClientType = 'company' | 'self_employed' | 'individual';
@@ -25,9 +26,12 @@ type Client = {
 	invoiceLanguage: string | null;
 	currency: string;
 	notes: string | null;
+	isFavorite: boolean;
 	isActive: boolean;
 	createdAt: Date;
 	updatedAt: Date;
+	canBeDeleted: boolean;
+	canBeArchived: boolean;
 };
 
 const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
@@ -41,6 +45,14 @@ function emptyText(value: string | null | undefined) {
 }
 
 const columns: ColumnDef<Client>[] = [
+	{
+		id: 'favorite',
+		header: '',
+		cell: ({ row }) =>
+			renderComponent(DataTableFavoriteButton, {
+				row: row.original
+			})
+	},
 	{
 		accessorKey: 'displayName',
 		header: 'Nombre'
@@ -177,7 +189,10 @@ export function setupClientsTable() {
 				'country',
 				'billingEmail',
 				'notes'
-			],
+			]
+		},
+		favorite: {
+			update: ({ id, isFavorite }) => updateClientFavorite({ id, isFavorite }),
 		}
 	});
 }
