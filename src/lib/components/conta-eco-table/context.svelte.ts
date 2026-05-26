@@ -31,6 +31,8 @@ type DataTableSortConfig<TData extends DataTableRow> = {
 	fields: Extract<keyof TData, string>[];
 };
 
+type GlobalFilterState = string;
+
 export type DataTableStateConfig<TData extends DataTableRow> = {
 	remote: DataTableRemote<TData>;
 	columns: ColumnDef<TData>[];
@@ -66,7 +68,7 @@ class DataTableState<TData extends DataTableRow> {
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
 
-	globalFilter = $state('');
+	globalFilter = $state<GlobalFilterState>('');
 	sorting = $state<SortingState>([]);
 
 	// Normalize the remote shape into the plain array TanStack expects.
@@ -147,7 +149,7 @@ class DataTableState<TData extends DataTableRow> {
 		return this.globalFilter;
 	}
 
-	setFilterValue(value: string) {
+	setFilterValue(value: GlobalFilterState) {
 		if (!this.filter) return;
 
 		this.table.setGlobalFilter(value);
