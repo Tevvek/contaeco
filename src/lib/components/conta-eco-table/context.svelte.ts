@@ -2,8 +2,10 @@ import { createContext } from 'svelte';
 import {
 	getCoreRowModel,
 	getFilteredRowModel,
+	getSortedRowModel,
 	type ColumnDef,
 	type RowData,
+	type SortingState,
 	type Table
 } from '@tanstack/table-core';
 import { createSvelteTable } from '$lib/components/ui/data-table';
@@ -25,12 +27,32 @@ type DataTableFilterConfig<TData extends DataTableRow> = {
 	placeholder?: string;
 };
 
+type DataTableSortConfig<TData extends DataTableRow> = {
+	fields: Extract<keyof TData, string>[];
+};
+
 export type DataTableStateConfig<TData extends DataTableRow> = {
 	remote: DataTableRemote<TData>;
 	columns: ColumnDef<TData>[];
 	filter?: DataTableFilterConfig<TData>;
+	sort?: DataTableSortConfig<TData>;
 	emptyMessage?: string;
 };
+
+type ColumnWithId<TData extends DataTableRow> = ColumnDef<TData> & {
+	id?: string;
+	accessorKey?: string;
+};
+
+// -----
+// UTILS
+// -----
+
+function getColumnId<TData extends DataTableRow>(column: ColumnDef<TData>) {
+	const columnWithId = column as ColumnWithId<TData>;
+
+	return columnWithId.id ?? columnWithId.accessorKey;
+}
 
 // -----
 // STATE
@@ -40,10 +62,12 @@ class DataTableState<TData extends DataTableRow> {
 	readonly remote: DataTableRemote<TData>;
 	readonly columns: ColumnDef<TData>[];
 	readonly filter: DataTableFilterConfig<TData> | null;
+	readonly sort: DataTableSortConfig<TData> | null;
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
 
 	globalFilter = $state('');
+	sorting = $state<SortingState>([]);
 
 	// Normalize the remote shape into the plain array TanStack expects.
 	// Keeping this named makes the class read in table terms instead of remote-query terms.
@@ -51,14 +75,26 @@ class DataTableState<TData extends DataTableRow> {
 
 	constructor(config: DataTableStateConfig<TData>) {
 		this.remote = config.remote;
-		this.columns = config.columns;
 		this.filter = config.filter ?? null;
+		this.sort = config.sort ?? null;
+		this.columns = config.columns.map((column) => {
+			const columnId = getColumnId(column);
+
+			return {
+				...column,
+				enableSorting: columnId
+					? (this.sort?.fields.includes(columnId as Extract<keyof TData, string>) ?? false)
+					: false
+			};
+		});
+
 		this.emptyMessage = config.emptyMessage ?? 'No hay resultados.';
 
 		// The getter inside createSvelteTable has its own `this` context.
 		// Capture the class instance through an arrow function so the table always reads the latest data.
 		const getData = () => this.data;
 		const getGlobalFilter = () => this.globalFilter;
+		const getSorting = () => this.sorting;
 
 		this.table = createSvelteTable({
 			// DATA
@@ -70,17 +106,31 @@ class DataTableState<TData extends DataTableRow> {
 			// PLUGINS
 			getCoreRowModel: getCoreRowModel(),
 			getFilteredRowModel: getFilteredRowModel(),
+			getSortedRowModel: getSortedRowModel(),
 
 			// FILTERING
 			globalFilterFn: 'includesString',
-			getColumnCanGlobalFilter: (column) => this.filter?.fields.includes(column.id as Extract<keyof TData, string>) ?? false,
+			getColumnCanGlobalFilter: (column) =>
+				this.filter?.fields.includes(column.id as Extract<keyof TData, string>) ?? false,
 			onGlobalFilterChange: (updater) => {
 				if (updater instanceof Function) this.globalFilter = updater(this.globalFilter);
 				else this.globalFilter = updater;
 			},
+
+			// SORTING
+			enableMultiSort: false,
+			onSortingChange: (updater) => {
+				if (updater instanceof Function) this.sorting = updater(this.sorting);
+				else this.sorting = updater;
+			},
+
+			// STATE
 			state: {
 				get globalFilter() {
 					return getGlobalFilter();
+				},
+				get sorting() {
+					return getSorting();
 				}
 			},
 

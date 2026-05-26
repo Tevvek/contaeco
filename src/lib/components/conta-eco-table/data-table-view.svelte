@@ -1,6 +1,7 @@
 <script lang="ts" generics="TData extends { id: string }">
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
+	import DataTableColumnHeader from './data-table-column-header.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
 	import { getDataTable } from './context.svelte';
 
@@ -22,7 +23,7 @@
 					{#each headerGroup.headers as header (header.id)}
 						<Table.Head colspan={header.colSpan} scope="col">
 							{#if !header.isPlaceholder}
-								<FlexRender content={header.column.columnDef.header} context={header.getContext()} />
+								<DataTableColumnHeader {header} />
 							{/if}
 						</Table.Head>
 					{/each}

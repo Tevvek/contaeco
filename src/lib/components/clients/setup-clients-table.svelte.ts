@@ -138,6 +138,29 @@ export function setupClientsTable() {
 	setupDataTable<Client>({
 		remote: getClients(),
 		columns,
+		sort: {
+			fields: [
+				'displayName',
+				'type',
+				'legalName',
+				'taxId',
+				'email',
+				'phone',
+				'website',
+				'addressLine1',
+				'addressLine2',
+				'postalCode',
+				'city',
+				'province',
+				'country',
+				'billingEmail',
+				'paymentTermsDays',
+				'invoiceLanguage',
+				'currency',
+				'notes',
+				'isActive'
+			]
+		},
 		filter: {
 			fields: [
 				'displayName',

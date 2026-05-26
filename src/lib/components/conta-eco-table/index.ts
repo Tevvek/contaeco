@@ -1,3 +1,4 @@
+export { default as DataTableColumnHeader } from './data-table-column-header.svelte';
 export { default as DataTableFilter } from './data-table-filter.svelte';
 export { default as DataTableView } from './data-table-view.svelte';
 export { getDataTable, setupDataTable } from './context.svelte';
