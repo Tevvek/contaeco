@@ -193,6 +193,12 @@ export function setupClientsTable() {
 		},
 		favorite: {
 			update: ({ id, isFavorite }) => updateClientFavorite({ id, isFavorite }),
+			addLabel: 'Marcar cliente como favorito',
+			removeLabel: 'Quitar cliente de favoritos'
+		},
+		pagination: {
+			itemLabel: 'cliente(s)',
+			pageSizeLabel: 'Clientes por página'
 		}
 	});
 }

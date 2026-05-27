@@ -3,6 +3,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import DataTableColumnHeader from './data-table-column-header.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
+	import DataTablePagination from './data-table-pagination.svelte';
 	import { getDataTable } from './context.svelte';
 
 	const dataTable = getDataTable<TData>();
@@ -49,3 +50,5 @@
 		</Table.Body>
 	</Table.Root>
 </div>
+
+<DataTablePagination />

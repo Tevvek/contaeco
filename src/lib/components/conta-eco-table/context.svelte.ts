@@ -3,12 +3,15 @@ import type { RemoteQueryUpdate } from '@sveltejs/kit';
 import {
 	getCoreRowModel,
 	getFilteredRowModel,
+	getPaginationRowModel,
 	getSortedRowModel,
 	type ColumnDef,
+	type PaginationState,
 	type RowData,
 	type SortingState,
 	type Table
 } from '@tanstack/table-core';
+import { createSearchParamsSchema, useSearchParams } from 'runed/kit';
 import { createSvelteTable } from '$lib/components/ui/data-table';
 
 // -----
@@ -45,6 +48,12 @@ type DataTableFavoriteConfig<TData extends DataTableRow> = {
 	removeLabel?: string;
 };
 
+type DataTablePaginationConfig = {
+	pageSizeOptions?: number[];
+	itemLabel?: string;
+	pageSizeLabel?: string;
+};
+
 type GlobalFilterState = string;
 
 export type DataTableStateConfig<TData extends DataTableRow> = {
@@ -53,6 +62,7 @@ export type DataTableStateConfig<TData extends DataTableRow> = {
 	filter?: DataTableFilterConfig<TData>;
 	sort?: DataTableSortConfig<TData>;
 	favorite?: DataTableFavoriteConfig<TData>;
+	pagination?: DataTablePaginationConfig;
 	emptyMessage?: string;
 };
 
@@ -60,6 +70,12 @@ type ColumnWithId<TData extends DataTableRow> = ColumnDef<TData> & {
 	id?: string;
 	accessorKey?: string;
 };
+
+const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50];
+const DATA_TABLE_SEARCH_PARAMS_SCHEMA = createSearchParamsSchema({
+	pagina: { type: 'number', default: 1 },
+	porPagina: { type: 'number', default: DEFAULT_PAGE_SIZE_OPTIONS[0] }
+});
 
 // -----
 // UTILS
@@ -89,6 +105,11 @@ class DataTableState<TData extends DataTableRow> {
 	readonly filter: DataTableFilterConfig<TData> | null;
 	readonly sort: DataTableSortConfig<TData> | null;
 	readonly favorite: DataTableFavoriteConfig<TData> | null;
+	readonly paginationConfig: DataTablePaginationConfig | null;
+	readonly pageSizeOptions: number[];
+	readonly searchParams: ReturnType<
+		typeof useSearchParams<typeof DATA_TABLE_SEARCH_PARAMS_SCHEMA>
+	> | null;
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
 
@@ -98,12 +119,21 @@ class DataTableState<TData extends DataTableRow> {
 	// Normalize the remote shape into the plain array TanStack expects.
 	// Keeping this named makes the class read in table terms instead of remote-query terms.
 	data = $derived.by(() => this.remote.current ?? []);
+	pagination = $derived.by<PaginationState>(() => ({
+		pageIndex: Math.max(0, (this.searchParams?.pagina ?? 1) - 1),
+		pageSize: this.getValidPageSize(this.searchParams?.porPagina)
+	}));
 
 	constructor(config: DataTableStateConfig<TData>) {
 		this.remote = config.remote;
 		this.filter = config.filter ?? null;
 		this.sort = config.sort ?? null;
 		this.favorite = config.favorite ?? null;
+		this.paginationConfig = config.pagination ?? null;
+		this.pageSizeOptions = this.paginationConfig?.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
+		this.searchParams = this.paginationConfig
+			? useSearchParams(DATA_TABLE_SEARCH_PARAMS_SCHEMA, { pushHistory: false, noScroll: true })
+			: null;
 		this.columns = config.columns.map((column) => {
 			const columnId = getColumnId(column);
 
@@ -122,6 +152,7 @@ class DataTableState<TData extends DataTableRow> {
 		const getData = () => this.data;
 		const getGlobalFilter = () => this.globalFilter;
 		const getSorting = () => this.sorting;
+		const getPagination = () => this.pagination;
 
 		this.table = createSvelteTable({
 			// DATA
@@ -134,6 +165,7 @@ class DataTableState<TData extends DataTableRow> {
 			getCoreRowModel: getCoreRowModel(),
 			getFilteredRowModel: getFilteredRowModel(),
 			getSortedRowModel: getSortedRowModel(),
+			...(this.paginationConfig ? { getPaginationRowModel: getPaginationRowModel() } : {}),
 
 			// FILTERING
 			globalFilterFn: 'includesString',
@@ -142,6 +174,7 @@ class DataTableState<TData extends DataTableRow> {
 			onGlobalFilterChange: (updater) => {
 				if (updater instanceof Function) this.globalFilter = updater(this.globalFilter);
 				else this.globalFilter = updater;
+				this.resetPage();
 			},
 
 			// SORTING
@@ -149,6 +182,17 @@ class DataTableState<TData extends DataTableRow> {
 			onSortingChange: (updater) => {
 				if (updater instanceof Function) this.sorting = updater(this.sorting);
 				else this.sorting = updater;
+				this.resetPage();
+			},
+
+			// PAGINATION
+			// Keep URL-owned pagination stable across the initial remote data load.
+			// Filtering and sorting reset explicitly through their handlers above.
+			autoResetPageIndex: false,
+			onPaginationChange: (updater) => {
+				const nextPagination = updater instanceof Function ? updater(this.pagination) : updater;
+				this.setPageIndex(nextPagination.pageIndex);
+				this.setPageSize(nextPagination.pageSize, { resetPage: false });
 			},
 
 			// STATE
@@ -158,11 +202,25 @@ class DataTableState<TData extends DataTableRow> {
 				},
 				get sorting() {
 					return getSorting();
+				},
+				get pagination() {
+					return getPagination();
 				}
 			},
 
 			// INTERNAL
 			getRowId: (row) => row.id
+		});
+
+		// Clamp impossible URL pages after remote data is available.
+		// Before data loads TanStack only sees one empty page, so clamping earlier would
+		// incorrectly rewrite valid URLs like `?pagina=2` back to page 1 on refresh.
+		$effect(() => {
+			if (!this.paginationConfig || !this.remote.current) return;
+
+			const pageCount = this.pageCount;
+			const currentPage = this.pagination.pageIndex + 1;
+			if (currentPage > pageCount) this.setPage(pageCount);
 		});
 	}
 
@@ -178,6 +236,59 @@ class DataTableState<TData extends DataTableRow> {
 		if (!this.filter) return;
 
 		this.table.setGlobalFilter(value);
+	}
+
+	get hasPagination() {
+		return Boolean(this.paginationConfig);
+	}
+
+	get paginationItemLabel() {
+		return this.paginationConfig?.itemLabel ?? 'resultado(s)';
+	}
+
+	get paginationPageSizeLabel() {
+		return this.paginationConfig?.pageSizeLabel ?? `${this.paginationItemLabel} por página`;
+	}
+
+	get page() {
+		return this.pagination.pageIndex + 1;
+	}
+
+	get pageCount() {
+		return Math.max(1, this.table.getPageCount());
+	}
+
+	get rowCount() {
+		return this.table.getPrePaginationRowModel().rows.length;
+	}
+
+	get visibleRowCount() {
+		return this.table.getRowModel().rows.length;
+	}
+
+	getValidPageSize(pageSize = this.pageSizeOptions[0]) {
+		return this.pageSizeOptions.includes(pageSize) ? pageSize : this.pageSizeOptions[0];
+	}
+
+	setPage(page: number) {
+		if (!this.searchParams) return;
+
+		this.searchParams.pagina = Math.max(1, page);
+	}
+
+	setPageIndex(pageIndex: number) {
+		this.setPage(pageIndex + 1);
+	}
+
+	setPageSize(pageSize: number, options: { resetPage?: boolean } = {}) {
+		if (!this.searchParams) return;
+
+		this.searchParams.porPagina = this.getValidPageSize(pageSize);
+		if (options.resetPage ?? true) this.resetPage();
+	}
+
+	resetPage() {
+		this.setPage(1);
 	}
 
 	withOverride(update: (current: TData[]) => TData[]) {
