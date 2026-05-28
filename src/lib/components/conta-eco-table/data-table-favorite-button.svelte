@@ -19,6 +19,7 @@
 <Button
 	variant="ghost"
 	size="icon-sm"
+	class="cursor-pointer hover:bg-transparent dark:hover:bg-transparent"
 	aria-label={isFavorite ? dataTable.favoriteRemoveLabel : dataTable.favoriteAddLabel}
 	onclick={toggleFavorite}
 >
