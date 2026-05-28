@@ -2,6 +2,9 @@
 	import { resolve } from '$app/paths';
 	import ClientsTable from '$lib/components/clients/clients-table.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
 </script>
 
 <main class="flex flex-col gap-4 p-4 md:p-6">
@@ -15,5 +18,5 @@
 		<Button href={resolve('/panel/clientes/nuevo')}>Añadir cliente</Button>
 	</div>
 
-	<ClientsTable />
+	<ClientsTable initialSearchParams={data.initialSearchParams} />
 </main>

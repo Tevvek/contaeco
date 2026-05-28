@@ -1,126 +1,48 @@
+import { browser } from '$app/environment';
 import { createContext } from 'svelte';
-import type { RemoteQueryUpdate } from '@sveltejs/kit';
 import {
 	getCoreRowModel,
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
 	type ColumnDef,
+	type ColumnFiltersState,
 	type PaginationState,
-	type RowData,
 	type SortingState,
 	type Table,
 	type VisibilityState
 } from '@tanstack/table-core';
-import { createSearchParamsSchema, useSearchParams } from 'runed/kit';
+import { useSearchParams } from 'runed/kit';
 import { createSvelteTable } from '$lib/components/ui/data-table';
-
-// -----
-// TYPES
-// -----
-
-type DataTableRow = RowData & {
-	id: string;
-};
-
-type DataTableQuery<TData extends DataTableRow> = {
-	current: TData[] | null | undefined;
-	withOverride: (update: (current: TData[]) => TData[]) => () => void;
-};
-
-type DataTableFilterConfig<TData extends DataTableRow> = {
-	fields: readonly Extract<keyof TData, string>[];
-	placeholder?: string;
-};
-
-type DataTableSortConfig<TData extends DataTableRow> = {
-	fields: readonly Extract<keyof TData, string>[];
-};
-
-type DataTableColumnVisibilityQuery = {
-	current: string[] | null | undefined;
-};
-
-type DataTableColumnVisibilityItem<ColumnId extends string> = {
-	id: ColumnId;
-	label: string;
-};
-
-type DataTableColumnVisibilityConfig<
-	TData extends DataTableRow,
-	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
-> = {
-	columns: readonly DataTableColumnVisibilityItem<ColumnId>[];
-	required?: readonly ColumnId[];
-	query?: DataTableColumnVisibilityQuery;
-	command?: (visibleColumnIds: ColumnId[]) => Promise<unknown>;
-	showControls?: boolean;
-	triggerLabel?: string;
-	menuLabel?: string;
-};
-
-type DataTableMutationResult = Promise<unknown> & {
-	updates: (...updates: RemoteQueryUpdate[]) => Promise<unknown>;
-};
-
-type DataTableFavoriteConfig<TData extends DataTableRow> = {
-	command: (params: { id: string; isFavorite: boolean }) => DataTableMutationResult;
-	getValue?: (row: TData) => boolean;
-	setValue?: (row: TData, isFavorite: boolean) => TData;
-	addLabel?: string;
-	removeLabel?: string;
-};
-
-type DataTablePaginationConfig = {
-	pageSizeOptions?: number[];
-	itemLabel?: string;
-	pageSizeLabel?: string;
-};
-
-type GlobalFilterState = string;
-
-export type DataTableStateConfig<
-	TData extends DataTableRow,
-	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
-> = {
-	query: DataTableQuery<TData>;
-	columns: ColumnDef<TData>[];
-	filter?: DataTableFilterConfig<TData>;
-	sort?: DataTableSortConfig<TData>;
-	columnVisibility?: DataTableColumnVisibilityConfig<TData, ColumnId>;
-	favorite?: DataTableFavoriteConfig<TData>;
-	pagination?: DataTablePaginationConfig;
-	emptyMessage?: string;
-};
-
-type ColumnWithId<TData extends DataTableRow> = ColumnDef<TData> & {
-	id?: string;
-	accessorKey?: string;
-};
-
-const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50];
-const DATA_TABLE_SEARCH_PARAMS_SCHEMA = createSearchParamsSchema({
-	pagina: { type: 'number', default: 1 },
-	porPagina: { type: 'number', default: DEFAULT_PAGE_SIZE_OPTIONS[0] }
-});
-
-// -----
-// UTILS
-// -----
-
-function getColumnId<TData extends DataTableRow>(column: ColumnDef<TData>) {
-	const columnWithId = column as ColumnWithId<TData>;
-
-	return columnWithId.id ?? columnWithId.accessorKey;
-}
-
-function getDefaultFavoriteValue<TData extends DataTableRow>(row: TData) {
-	return 'isFavorite' in row && row.isFavorite === true;
-}
-
-function setDefaultFavoriteValue<TData extends DataTableRow>(row: TData, isFavorite: boolean) {
-	return { ...row, isFavorite } as TData;
-}
+import {
+	DEFAULT_PAGE_SIZE_OPTIONS,
+	getDataTableSearchParamsSchema,
+	hasDataTableSearchParams,
+	PAGE_SEARCH_PARAM,
+	PAGE_SIZE_SEARCH_PARAM
+} from './search-params';
+import type {
+	DataTableColumnVisibilityConfig,
+	DataTableFavoriteConfig,
+	DataTableFeaturesConfig,
+	DataTableFilterConfig,
+	DataTableInitialSearchParams,
+	DataTablePaginationConfig,
+	DataTableQuery,
+	DataTableRow,
+	DataTableSearchParams,
+	DataTableSelectFilterConfig,
+	DataTableSelectFilterValue,
+	DataTableSortConfig,
+	DataTableStateConfig,
+	GlobalFilterState
+} from './types';
+import {
+	getColumnId,
+	getDefaultFavoriteValue,
+	getSelectFilterOptionKey,
+	setDefaultFavoriteValue
+} from './utils';
 
 // -----
 // STATE
@@ -133,18 +55,19 @@ class DataTableState<
 	readonly query: DataTableQuery<TData>;
 	readonly columns: ColumnDef<TData>[];
 	readonly filter: DataTableFilterConfig<TData> | null;
+	readonly selectFilters: readonly DataTableSelectFilterConfig<TData>[];
 	readonly sort: DataTableSortConfig<TData> | null;
 	readonly columnVisibilityConfig: DataTableColumnVisibilityConfig<TData, ColumnId> | null;
 	readonly favorite: DataTableFavoriteConfig<TData> | null;
 	readonly paginationConfig: DataTablePaginationConfig | null;
 	readonly pageSizeOptions: number[];
-	readonly searchParams: ReturnType<
-		typeof useSearchParams<typeof DATA_TABLE_SEARCH_PARAMS_SCHEMA>
-	> | null;
+	readonly searchParams: DataTableSearchParams | null;
+	readonly initialSearchParams: DataTableInitialSearchParams;
 	readonly emptyMessage: string;
 	readonly table: Table<TData>;
 
 	globalFilter = $state<GlobalFilterState>('');
+	localSelectFilterValues = $state<Record<string, DataTableSelectFilterValue | undefined>>({});
 	sorting = $state<SortingState>([]);
 	localVisibleColumnIds = $state<ColumnId[] | null>(null);
 
@@ -152,9 +75,15 @@ class DataTableState<
 	// Keeping this named makes the class read in table terms instead of query terms.
 	data = $derived.by(() => this.query.current ?? []);
 	pagination = $derived.by<PaginationState>(() => ({
-		pageIndex: Math.max(0, (this.searchParams?.pagina ?? 1) - 1),
-		pageSize: this.getValidPageSize(this.searchParams?.porPagina)
+		pageIndex: Math.max(0, (this.getSearchParamNumber(PAGE_SEARCH_PARAM, 1) ?? 1) - 1),
+		pageSize: this.getValidPageSize(this.getSearchParamNumber(PAGE_SIZE_SEARCH_PARAM))
 	}));
+	columnFilters = $derived.by<ColumnFiltersState>(() =>
+		this.selectFilters.flatMap((filter) => {
+			const value = this.getSelectFilterOptionValue(filter);
+			return value === undefined ? [] : [{ id: filter.field, value }];
+		})
+	);
 	columnVisibility = $derived.by<VisibilityState>(() => {
 		if (!this.columnVisibilityConfig) return {};
 
@@ -169,15 +98,21 @@ class DataTableState<
 
 	constructor(config: DataTableStateConfig<TData, ColumnId>) {
 		this.query = config.query;
-		this.filter = config.filter ?? null;
-		this.sort = config.sort ?? null;
+		this.filter = config.features?.filter ?? null;
+		this.selectFilters = config.features?.selectFilters ?? [];
+		this.sort = config.features?.sort ?? null;
 		this.columnVisibilityConfig = config.columnVisibility ?? null;
 		this.favorite = config.favorite ?? null;
-		this.paginationConfig = config.pagination ?? null;
+		this.paginationConfig = config.features?.pagination ?? null;
 		this.pageSizeOptions = this.paginationConfig?.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
-		this.searchParams = this.paginationConfig
-			? useSearchParams(DATA_TABLE_SEARCH_PARAMS_SCHEMA, { pushHistory: false, noScroll: true })
-			: null;
+		this.initialSearchParams = config.initialSearchParams ?? {};
+		this.searchParams =
+			browser && hasDataTableSearchParams(config.features)
+				? (useSearchParams(getDataTableSearchParamsSchema(config.features, this.pageSizeOptions), {
+						pushHistory: false,
+						noScroll: true
+					}) as unknown as DataTableSearchParams)
+				: null;
 		this.columns = config.columns.map((column) => {
 			const columnId = getColumnId(column);
 
@@ -186,7 +121,8 @@ class DataTableState<
 			return {
 				...column,
 				enableHiding: columnKey ? this.canHideColumn(columnKey) : false,
-				enableSorting: columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false
+				enableSorting: columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false,
+				filterFn: columnKey && this.isSelectFilterColumn(columnKey) ? 'equals' : column.filterFn
 			};
 		});
 
@@ -195,7 +131,8 @@ class DataTableState<
 		// The getter inside createSvelteTable has its own `this` context.
 		// Capture the class instance through an arrow function so the table always reads the latest data.
 		const getData = () => this.data;
-		const getGlobalFilter = () => this.globalFilter;
+		const getGlobalFilter = () => this.filterValue;
+		const getColumnFilters = () => this.columnFilters;
 		const getSorting = () => this.sorting;
 		const getPagination = () => this.pagination;
 		const getColumnVisibility = () => this.columnVisibility;
@@ -223,6 +160,9 @@ class DataTableState<
 				this.resetPage();
 			},
 
+			// COLUMN FILTERING
+			enableColumnFilters: this.selectFilters.length > 0,
+
 			// COLUMN VISIBILITY
 			enableHiding: Boolean(this.columnVisibilityConfig),
 
@@ -248,6 +188,9 @@ class DataTableState<
 			state: {
 				get globalFilter() {
 					return getGlobalFilter();
+				},
+				get columnFilters() {
+					return getColumnFilters();
 				},
 				get sorting() {
 					return getSorting();
@@ -281,17 +224,101 @@ class DataTableState<
 	}
 
 	get filterValue() {
+		if (this.filter?.queryParam) return this.getSearchParamString(this.filter.queryParam);
+
 		return this.globalFilter;
 	}
 
 	get hasToolbar() {
-		return Boolean(this.filter || this.hasColumnVisibilityControls);
+		return Boolean(
+			this.filter || this.selectFilters.length > 0 || this.hasColumnVisibilityControls
+		);
 	}
 
 	setFilterValue(value: GlobalFilterState) {
 		if (!this.filter) return;
 
+		if (this.filter.queryParam) {
+			this.setSearchParam(this.filter.queryParam, value);
+			this.resetPage();
+			return;
+		}
+
 		this.table.setGlobalFilter(value);
+	}
+
+	getSearchParamString(key: string) {
+		return String(this.searchParams?.[key] ?? this.initialSearchParams[key] ?? '');
+	}
+
+	getSearchParamNumber(key: string, fallback?: number) {
+		const value = this.searchParams?.[key];
+		if (typeof value === 'number') return value;
+
+		const initialValue = this.initialSearchParams[key];
+		if (!initialValue) return fallback;
+
+		const parsedValue = Number(initialValue);
+		return Number.isFinite(parsedValue) ? parsedValue : fallback;
+	}
+
+	setSearchParam(key: string, value: string | number | boolean) {
+		if (!this.searchParams) return;
+
+		this.searchParams[key] = value;
+	}
+
+	isSelectFilterColumn(columnId: Extract<keyof TData, string>) {
+		return this.selectFilters.some(({ field }) => field === columnId);
+	}
+
+	getSelectFilterValue(field: Extract<keyof TData, string>) {
+		const filter = this.selectFilters.find((currentFilter) => currentFilter.field === field);
+		if (!filter) return '';
+
+		return this.getSelectFilterOptionKey(filter);
+	}
+
+	getSelectFilterOptionValue(filter: DataTableSelectFilterConfig<TData>) {
+		const value = filter.queryParam
+			? this.getSearchParamString(filter.queryParam)
+			: this.localSelectFilterValues[filter.field];
+
+		if (value === undefined || value === '') return undefined;
+
+		return filter.options.find((option) => getSelectFilterOptionKey(option.value) === String(value))
+			?.value;
+	}
+
+	getSelectFilterOptionKey(filter: DataTableSelectFilterConfig<TData>) {
+		const value = this.getSelectFilterOptionValue(filter);
+
+		return value === undefined ? '' : getSelectFilterOptionKey(value);
+	}
+
+	setSelectFilterValue(field: Extract<keyof TData, string>, value: string) {
+		const filter = this.selectFilters.find((currentFilter) => currentFilter.field === field);
+		if (!filter) return;
+
+		if (filter.queryParam) {
+			this.setSearchParam(filter.queryParam, value);
+			this.resetPage();
+			return;
+		}
+
+		if (!value) {
+			this.localSelectFilterValues[field] = undefined;
+			this.resetPage();
+			return;
+		}
+
+		const option = filter.options.find(
+			(currentOption) => getSelectFilterOptionKey(currentOption.value) === value
+		);
+		if (!option) return;
+
+		this.localSelectFilterValues[field] = option.value;
+		this.resetPage();
 	}
 
 	get hasColumnVisibilityControls() {
@@ -396,9 +423,9 @@ class DataTableState<
 	}
 
 	setPage(page: number) {
-		if (!this.searchParams) return;
+		if (!this.paginationConfig) return;
 
-		this.searchParams.pagina = Math.max(1, page);
+		this.setSearchParam(PAGE_SEARCH_PARAM, Math.max(1, page));
 	}
 
 	setPageIndex(pageIndex: number) {
@@ -406,9 +433,9 @@ class DataTableState<
 	}
 
 	setPageSize(pageSize: number, options: { resetPage?: boolean } = {}) {
-		if (!this.searchParams) return;
+		if (!this.paginationConfig) return;
 
-		this.searchParams.porPagina = this.getValidPageSize(pageSize);
+		this.setSearchParam(PAGE_SIZE_SEARCH_PARAM, this.getValidPageSize(pageSize));
 		if (options.resetPage ?? true) this.resetPage();
 	}
 
@@ -462,6 +489,10 @@ const [getDataTableContext, setDataTableContext] = createContext<DataTableState<
 // -------
 // PUBLIC API
 // ----------
+
+export function defineDataTableFeatures<TData extends DataTableRow>() {
+	return <const Config extends DataTableFeaturesConfig<TData>>(config: Config) => config;
+}
 
 export function setupDataTable<
 	TData extends DataTableRow,

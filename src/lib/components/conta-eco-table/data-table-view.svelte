@@ -5,6 +5,7 @@
 	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
 	import DataTablePagination from './data-table-pagination.svelte';
+	import DataTableSelectFilter from './data-table-select-filter.svelte';
 	import { getDataTable } from './context.svelte';
 
 	const dataTable = getDataTable<TData>();
@@ -18,6 +19,7 @@
 {#if dataTable.hasToolbar}
 	<div class="flex flex-wrap items-center gap-2 py-4">
 		<DataTableFilter />
+		<DataTableSelectFilter />
 		<div class="ml-auto">
 			<DataTableColumnVisibility />
 		</div>

@@ -1,7 +1,6 @@
 import {
-	CLIENT_FILTER_FIELDS,
-	CLIENT_SORT_FIELDS,
 	CLIENT_TABLE_COLUMNS,
+	CLIENT_TABLE_FEATURES,
 	CLIENT_VISIBILITY_COLUMNS,
 	REQUIRED_CLIENT_COLUMN_KEYS
 } from '$lib/clients.constants';
@@ -61,30 +60,26 @@ const columns: ColumnDef<ClientTableRow>[] = [
 	])
 ];
 
-export function setupClientsTable() {
+type SetupClientsTableConfig = {
+	initialSearchParams?: Record<string, string | undefined>;
+};
+
+export function setupClientsTable(config: SetupClientsTableConfig = {}) {
 	void setupDataTable({
 		query: getClients(),
 		columns,
+		initialSearchParams: config.initialSearchParams,
+		features: CLIENT_TABLE_FEATURES,
 		columnVisibility: {
 			columns: CLIENT_VISIBILITY_COLUMNS,
 			required: REQUIRED_CLIENT_COLUMN_KEYS,
 			query: getClientColumns(),
 			command: saveClientColumns
 		},
-		sort: {
-			fields: CLIENT_SORT_FIELDS
-		},
-		filter: {
-			fields: CLIENT_FILTER_FIELDS
-		},
 		favorite: {
 			command: updateClientFavorite,
 			addLabel: 'Marcar cliente como favorito',
 			removeLabel: 'Quitar cliente de favoritos'
-		},
-		pagination: {
-			itemLabel: 'cliente(s)',
-			pageSizeLabel: 'Clientes por página'
 		}
 	});
 }

@@ -4,5 +4,20 @@ export { default as DataTableColumnVisibility } from './data-table-column-visibi
 export { default as DataTableFavoriteButton } from './data-table-favorite-button.svelte';
 export { default as DataTableFilter } from './data-table-filter.svelte';
 export { default as DataTablePagination } from './data-table-pagination.svelte';
+export { default as DataTableSelectFilter } from './data-table-select-filter.svelte';
 export { default as DataTableView } from './data-table-view.svelte';
-export { getDataTable, setupDataTable } from './context.svelte';
+export { defineDataTableFeatures, getDataTable, setupDataTable } from './context.svelte';
+export {
+	getDataTableInitialSearchParams,
+	getDataTableSearchParamKeys,
+	type DataTableSearchParamsConfig
+} from './search-params';
+export type {
+	DataTableFeaturesConfig,
+	DataTableFilterConfig,
+	DataTableInitialSearchParams,
+	DataTablePaginationConfig,
+	DataTableSelectFilterConfig,
+	DataTableSortConfig,
+	DataTableStateConfig
+} from './types';

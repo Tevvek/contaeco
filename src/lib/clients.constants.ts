@@ -1,4 +1,5 @@
 import type { ClientTableRow } from '$lib/clients.types';
+import { defineDataTableFeatures } from '$lib/components/conta-eco-table';
 import {
 	defineDataTableColumns,
 	getColumnKeys,
@@ -49,3 +50,31 @@ export const REQUIRED_CLIENT_COLUMN_KEYS = getRequiredColumnKeys(CLIENT_TABLE_CO
 export const CLIENT_SORT_FIELDS = getSortableColumnKeys(CLIENT_TABLE_COLUMNS);
 export const CLIENT_FILTER_FIELDS = getFilterableColumnKeys(CLIENT_TABLE_COLUMNS);
 export const CLIENT_VISIBILITY_COLUMNS = getVisibilityColumns(CLIENT_TABLE_COLUMNS);
+
+export const CLIENT_ACTIVE_FILTER_OPTIONS = [
+	{ value: true, label: 'Activos' },
+	{ value: false, label: 'Archivados' }
+] as const;
+
+export const CLIENT_TABLE_FEATURES = defineDataTableFeatures<ClientTableRow>()({
+	sort: {
+		fields: CLIENT_SORT_FIELDS
+	},
+	filter: {
+		fields: CLIENT_FILTER_FIELDS,
+		queryParam: 'buscar'
+	},
+	selectFilters: [
+		{
+			field: 'isActive',
+			label: 'Filtrar por estado',
+			allLabel: 'Todos',
+			queryParam: 'estado',
+			options: CLIENT_ACTIVE_FILTER_OPTIONS
+		}
+	],
+	pagination: {
+		itemLabel: 'cliente(s)',
+		pageSizeLabel: 'Clientes por página'
+	}
+});
