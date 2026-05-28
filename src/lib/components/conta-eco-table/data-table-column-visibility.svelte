@@ -9,7 +9,10 @@
 
 {#if dataTable.hasColumnVisibilityControls}
 	<DropdownMenu.Root bind:open>
-		<DropdownMenu.Trigger class={buttonVariants({ variant: 'outline' })}>
+		<DropdownMenu.Trigger
+			class={buttonVariants({ variant: 'outline' })}
+			disabled={!dataTable.isColumnVisibilityReady}
+		>
 			{dataTable.columnVisibilityTriggerLabel}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" sideOffset={8} class="max-h-96 w-64 overflow-auto">

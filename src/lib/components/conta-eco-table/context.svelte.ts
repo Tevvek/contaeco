@@ -235,6 +235,34 @@ class DataTableState<
 		);
 	}
 
+	get isDataReady() {
+		return this.query.current !== undefined && this.query.current !== null;
+	}
+
+	get isColumnVisibilityReady() {
+		return (
+			!this.columnVisibilityConfig?.query || this.columnVisibilityConfig.query.current !== undefined
+		);
+	}
+
+	get isColumnLayoutReady() {
+		return this.isColumnVisibilityReady;
+	}
+
+	get visibleColumnCount() {
+		return this.table.getVisibleLeafColumns().length || 1;
+	}
+
+	get skeletonColumnCount() {
+		return this.isColumnLayoutReady
+			? this.visibleColumnCount
+			: Math.min(this.columns.length || 1, 5);
+	}
+
+	get skeletonRowCount() {
+		return Math.min(this.pagination.pageSize, 10);
+	}
+
 	setFilterValue(value: GlobalFilterState) {
 		if (!this.filter) return;
 
