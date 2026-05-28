@@ -44,6 +44,9 @@ import {
 	setDefaultFavoriteValue
 } from './utils';
 
+const TABLE_HEADER_HEIGHT = 40;
+const TABLE_ROW_HEIGHT = 49;
+
 // -----
 // STATE
 // -----
@@ -64,6 +67,7 @@ class DataTableState<
 	readonly searchParams: DataTableSearchParams | null;
 	readonly initialSearchParams: DataTableInitialSearchParams;
 	readonly emptyMessage: string;
+	readonly loadingMessage: string;
 	readonly table: Table<TData>;
 
 	globalFilter = $state<GlobalFilterState>('');
@@ -127,6 +131,7 @@ class DataTableState<
 		});
 
 		this.emptyMessage = config.emptyMessage ?? 'No hay resultados.';
+		this.loadingMessage = config.loadingMessage ?? 'Cargando datos...';
 
 		// The getter inside createSvelteTable has its own `this` context.
 		// Capture the class instance through an arrow function so the table always reads the latest data.
@@ -249,18 +254,21 @@ class DataTableState<
 		return this.isColumnVisibilityReady;
 	}
 
+	get isInitialLoading() {
+		return !this.isColumnLayoutReady || !this.isDataReady;
+	}
+
 	get visibleColumnCount() {
 		return this.table.getVisibleLeafColumns().length || 1;
 	}
 
-	get skeletonColumnCount() {
-		return this.isColumnLayoutReady
-			? this.visibleColumnCount
-			: Math.min(this.columns.length || 1, 5);
+	get loadingRowCount() {
+		return Math.min(this.pagination.pageSize, 10);
 	}
 
-	get skeletonRowCount() {
-		return Math.min(this.pagination.pageSize, 10);
+	get loadingTableMinHeight() {
+		// Reserve the same height as the rendered table: shadcn header is 40px and our rows are 49px.
+		return TABLE_HEADER_HEIGHT + this.loadingRowCount * TABLE_ROW_HEIGHT;
 	}
 
 	setFilterValue(value: GlobalFilterState) {

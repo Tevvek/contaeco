@@ -10,7 +10,7 @@
 
 {#if dataTable.hasPagination}
 	<div class="flex flex-wrap items-center justify-between gap-3 text-sm">
-		{#if dataTable.isDataReady}
+		{#if !dataTable.isInitialLoading}
 			<div class="text-muted-foreground">
 				{dataTable.rowCount}
 				{dataTable.paginationItemLabel}. {dataTable.visibleRowCount} visibles en esta página.

@@ -106,6 +106,7 @@ export type DataTableStateConfig<
 	columnVisibility?: DataTableColumnVisibilityConfig<TData, ColumnId>;
 	favorite?: DataTableFavoriteConfig<TData>;
 	emptyMessage?: string;
+	loadingMessage?: string;
 	initialSearchParams?: DataTableInitialSearchParams;
 };
 

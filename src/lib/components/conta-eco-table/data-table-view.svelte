@@ -4,10 +4,9 @@
 	import DataTableColumnHeader from './data-table-column-header.svelte';
 	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
+	import DataTableLoadingState from './data-table-loading-state.svelte';
 	import DataTablePagination from './data-table-pagination.svelte';
 	import DataTableSelectFilter from './data-table-select-filter.svelte';
-	import DataTableSkeletonHeader from './data-table-skeleton-header.svelte';
-	import DataTableSkeletonRows from './data-table-skeleton-rows.svelte';
 	import { getDataTable } from './context.svelte';
 
 	const dataTable = getDataTable<TData>();
@@ -28,9 +27,11 @@
 	</div>
 {/if}
 
-<div class="rounded-md border">
-	<Table.Root>
-		{#if dataTable.isColumnLayoutReady}
+<div class="overflow-hidden rounded-md border">
+	{#if dataTable.isInitialLoading}
+		<DataTableLoadingState />
+	{:else}
+		<Table.Root>
 			<Table.Header>
 				{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
 					<Table.Row>
@@ -44,14 +45,7 @@
 					</Table.Row>
 				{/each}
 			</Table.Header>
-		{:else}
-			<DataTableSkeletonHeader />
-		{/if}
-
-		<Table.Body>
-			{#if !dataTable.isColumnLayoutReady || !dataTable.isDataReady}
-				<DataTableSkeletonRows />
-			{:else}
+			<Table.Body>
 				{#each table.getRowModel().rows as row (row.id)}
 					<Table.Row class="hover:bg-primary/10">
 						{#each row.getVisibleCells() as cell (cell.id)}
@@ -67,9 +61,9 @@
 						</Table.Cell>
 					</Table.Row>
 				{/each}
-			{/if}
-		</Table.Body>
-	</Table.Root>
+			</Table.Body>
+		</Table.Root>
+	{/if}
 </div>
 
 <DataTablePagination />

@@ -69,6 +69,7 @@ export function setupClientsTable(config: SetupClientsTableConfig = {}) {
 		query: getClients(),
 		columns,
 		initialSearchParams: config.initialSearchParams,
+		loadingMessage: 'Cargando clientes...',
 		features: CLIENT_TABLE_FEATURES,
 		columnVisibility: {
 			columns: CLIENT_VISIBILITY_COLUMNS,
