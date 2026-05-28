@@ -1,4 +1,6 @@
+export { getDataTableColumns, getDataTableFavoriteColumn } from './columns';
 export { default as DataTableColumnHeader } from './data-table-column-header.svelte';
+export { default as DataTableColumnVisibility } from './data-table-column-visibility.svelte';
 export { default as DataTableFavoriteButton } from './data-table-favorite-button.svelte';
 export { default as DataTableFilter } from './data-table-filter.svelte';
 export { default as DataTablePagination } from './data-table-pagination.svelte';

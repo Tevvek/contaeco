@@ -10,13 +10,11 @@
 </script>
 
 {#if dataTable.filter}
-	<div class="flex items-center py-4">
-		<Input
-			placeholder={dataTable.filterPlaceholder}
-			value={dataTable.filterValue}
-			oninput={handleInput}
-			onchange={handleInput}
-			class="max-w-sm"
-		/>
-	</div>
+	<Input
+		placeholder={dataTable.filterPlaceholder}
+		value={dataTable.filterValue}
+		oninput={handleInput}
+		onchange={handleInput}
+		class="max-w-sm"
+	/>
 {/if}

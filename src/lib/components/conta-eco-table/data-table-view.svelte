@@ -2,6 +2,7 @@
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
 	import DataTableColumnHeader from './data-table-column-header.svelte';
+	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
 	import DataTablePagination from './data-table-pagination.svelte';
 	import { getDataTable } from './context.svelte';
@@ -14,7 +15,14 @@
 	const emptyColSpan = $derived(table.getAllLeafColumns().length || 1);
 </script>
 
-<DataTableFilter />
+{#if dataTable.hasToolbar}
+	<div class="flex flex-wrap items-center gap-2 py-4">
+		<DataTableFilter />
+		<div class="ml-auto">
+			<DataTableColumnVisibility />
+		</div>
+	</div>
+{/if}
 
 <div class="rounded-md border">
 	<Table.Root>

@@ -9,7 +9,8 @@ import {
 	type PaginationState,
 	type RowData,
 	type SortingState,
-	type Table
+	type Table,
+	type VisibilityState
 } from '@tanstack/table-core';
 import { createSearchParamsSchema, useSearchParams } from 'runed/kit';
 import { createSvelteTable } from '$lib/components/ui/data-table';
@@ -22,18 +23,40 @@ type DataTableRow = RowData & {
 	id: string;
 };
 
-type DataTableRemote<TData extends DataTableRow> = {
+type DataTableQuery<TData extends DataTableRow> = {
 	current: TData[] | null | undefined;
 	withOverride: (update: (current: TData[]) => TData[]) => () => void;
 };
 
 type DataTableFilterConfig<TData extends DataTableRow> = {
-	fields: Extract<keyof TData, string>[];
+	fields: readonly Extract<keyof TData, string>[];
 	placeholder?: string;
 };
 
 type DataTableSortConfig<TData extends DataTableRow> = {
-	fields: Extract<keyof TData, string>[];
+	fields: readonly Extract<keyof TData, string>[];
+};
+
+type DataTableColumnVisibilityQuery = {
+	current: string[] | null | undefined;
+};
+
+type DataTableColumnVisibilityItem<ColumnId extends string> = {
+	id: ColumnId;
+	label: string;
+};
+
+type DataTableColumnVisibilityConfig<
+	TData extends DataTableRow,
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+> = {
+	columns: readonly DataTableColumnVisibilityItem<ColumnId>[];
+	required?: readonly ColumnId[];
+	query?: DataTableColumnVisibilityQuery;
+	command?: (visibleColumnIds: ColumnId[]) => Promise<unknown>;
+	showControls?: boolean;
+	triggerLabel?: string;
+	menuLabel?: string;
 };
 
 type DataTableMutationResult = Promise<unknown> & {
@@ -41,7 +64,7 @@ type DataTableMutationResult = Promise<unknown> & {
 };
 
 type DataTableFavoriteConfig<TData extends DataTableRow> = {
-	update: (params: { id: string; row: TData; isFavorite: boolean }) => DataTableMutationResult;
+	command: (params: { id: string; isFavorite: boolean }) => DataTableMutationResult;
 	getValue?: (row: TData) => boolean;
 	setValue?: (row: TData, isFavorite: boolean) => TData;
 	addLabel?: string;
@@ -56,11 +79,15 @@ type DataTablePaginationConfig = {
 
 type GlobalFilterState = string;
 
-export type DataTableStateConfig<TData extends DataTableRow> = {
-	remote: DataTableRemote<TData>;
+export type DataTableStateConfig<
+	TData extends DataTableRow,
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+> = {
+	query: DataTableQuery<TData>;
 	columns: ColumnDef<TData>[];
 	filter?: DataTableFilterConfig<TData>;
 	sort?: DataTableSortConfig<TData>;
+	columnVisibility?: DataTableColumnVisibilityConfig<TData, ColumnId>;
 	favorite?: DataTableFavoriteConfig<TData>;
 	pagination?: DataTablePaginationConfig;
 	emptyMessage?: string;
@@ -99,11 +126,15 @@ function setDefaultFavoriteValue<TData extends DataTableRow>(row: TData, isFavor
 // STATE
 // -----
 
-class DataTableState<TData extends DataTableRow> {
-	readonly remote: DataTableRemote<TData>;
+class DataTableState<
+	TData extends DataTableRow,
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+> {
+	readonly query: DataTableQuery<TData>;
 	readonly columns: ColumnDef<TData>[];
 	readonly filter: DataTableFilterConfig<TData> | null;
 	readonly sort: DataTableSortConfig<TData> | null;
+	readonly columnVisibilityConfig: DataTableColumnVisibilityConfig<TData, ColumnId> | null;
 	readonly favorite: DataTableFavoriteConfig<TData> | null;
 	readonly paginationConfig: DataTablePaginationConfig | null;
 	readonly pageSizeOptions: number[];
@@ -115,19 +146,32 @@ class DataTableState<TData extends DataTableRow> {
 
 	globalFilter = $state<GlobalFilterState>('');
 	sorting = $state<SortingState>([]);
+	localVisibleColumnIds = $state<ColumnId[] | null>(null);
 
-	// Normalize the remote shape into the plain array TanStack expects.
-	// Keeping this named makes the class read in table terms instead of remote-query terms.
-	data = $derived.by(() => this.remote.current ?? []);
+	// Normalize the query shape into the plain array TanStack expects.
+	// Keeping this named makes the class read in table terms instead of query terms.
+	data = $derived.by(() => this.query.current ?? []);
 	pagination = $derived.by<PaginationState>(() => ({
 		pageIndex: Math.max(0, (this.searchParams?.pagina ?? 1) - 1),
 		pageSize: this.getValidPageSize(this.searchParams?.porPagina)
 	}));
+	columnVisibility = $derived.by<VisibilityState>(() => {
+		if (!this.columnVisibilityConfig) return {};
 
-	constructor(config: DataTableStateConfig<TData>) {
-		this.remote = config.remote;
+		const visibleColumnIds = new Set(this.visibleColumnIds);
+		return Object.fromEntries(
+			this.columnVisibilityConfig.columns.map(({ id }) => [
+				id,
+				this.isRequiredColumn(id) || visibleColumnIds.has(id)
+			])
+		);
+	});
+
+	constructor(config: DataTableStateConfig<TData, ColumnId>) {
+		this.query = config.query;
 		this.filter = config.filter ?? null;
 		this.sort = config.sort ?? null;
+		this.columnVisibilityConfig = config.columnVisibility ?? null;
 		this.favorite = config.favorite ?? null;
 		this.paginationConfig = config.pagination ?? null;
 		this.pageSizeOptions = this.paginationConfig?.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
@@ -137,11 +181,12 @@ class DataTableState<TData extends DataTableRow> {
 		this.columns = config.columns.map((column) => {
 			const columnId = getColumnId(column);
 
+			const columnKey = columnId as Extract<keyof TData, string> | undefined;
+
 			return {
 				...column,
-				enableSorting: columnId
-					? (this.sort?.fields.includes(columnId as Extract<keyof TData, string>) ?? false)
-					: false
+				enableHiding: columnKey ? this.canHideColumn(columnKey) : false,
+				enableSorting: columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false
 			};
 		});
 
@@ -153,6 +198,7 @@ class DataTableState<TData extends DataTableRow> {
 		const getGlobalFilter = () => this.globalFilter;
 		const getSorting = () => this.sorting;
 		const getPagination = () => this.pagination;
+		const getColumnVisibility = () => this.columnVisibility;
 
 		this.table = createSvelteTable({
 			// DATA
@@ -177,6 +223,9 @@ class DataTableState<TData extends DataTableRow> {
 				this.resetPage();
 			},
 
+			// COLUMN VISIBILITY
+			enableHiding: Boolean(this.columnVisibilityConfig),
+
 			// SORTING
 			enableMultiSort: false,
 			onSortingChange: (updater) => {
@@ -186,7 +235,7 @@ class DataTableState<TData extends DataTableRow> {
 			},
 
 			// PAGINATION
-			// Keep URL-owned pagination stable across the initial remote data load.
+			// Keep URL-owned pagination stable across the initial query data load.
 			// Filtering and sorting reset explicitly through their handlers above.
 			autoResetPageIndex: false,
 			onPaginationChange: (updater) => {
@@ -205,6 +254,9 @@ class DataTableState<TData extends DataTableRow> {
 				},
 				get pagination() {
 					return getPagination();
+				},
+				get columnVisibility() {
+					return getColumnVisibility();
 				}
 			},
 
@@ -212,11 +264,11 @@ class DataTableState<TData extends DataTableRow> {
 			getRowId: (row) => row.id
 		});
 
-		// Clamp impossible URL pages after remote data is available.
+		// Clamp impossible URL pages after query data is available.
 		// Before data loads TanStack only sees one empty page, so clamping earlier would
 		// incorrectly rewrite valid URLs like `?pagina=2` back to page 1 on refresh.
 		$effect(() => {
-			if (!this.paginationConfig || !this.remote.current) return;
+			if (!this.paginationConfig || !this.query.current) return;
 
 			const pageCount = this.pageCount;
 			const currentPage = this.pagination.pageIndex + 1;
@@ -232,10 +284,83 @@ class DataTableState<TData extends DataTableRow> {
 		return this.globalFilter;
 	}
 
+	get hasToolbar() {
+		return Boolean(this.filter || this.hasColumnVisibilityControls);
+	}
+
 	setFilterValue(value: GlobalFilterState) {
 		if (!this.filter) return;
 
 		this.table.setGlobalFilter(value);
+	}
+
+	get hasColumnVisibilityControls() {
+		return Boolean(
+			this.columnVisibilityConfig && this.columnVisibilityConfig.showControls !== false
+		);
+	}
+
+	get columnVisibilityTriggerLabel() {
+		return this.columnVisibilityConfig?.triggerLabel ?? 'Columnas';
+	}
+
+	get columnVisibilityMenuLabel() {
+		return this.columnVisibilityConfig?.menuLabel ?? 'Mostrar columnas';
+	}
+
+	get columnVisibilityItems() {
+		return this.columnVisibilityConfig?.columns ?? [];
+	}
+
+	get configuredColumnIds() {
+		return this.columnVisibilityConfig?.columns.map(({ id }) => id) ?? [];
+	}
+
+	get requiredColumnIds() {
+		return this.columnVisibilityConfig?.required ?? [];
+	}
+
+	get visibleColumnIds() {
+		const remoteColumnIds = this.columnVisibilityConfig?.query?.current as
+			| ColumnId[]
+			| null
+			| undefined;
+
+		return this.localVisibleColumnIds ?? remoteColumnIds ?? this.configuredColumnIds;
+	}
+
+	isRequiredColumn(columnId: Extract<keyof TData, string>) {
+		return this.requiredColumnIds.includes(columnId as ColumnId);
+	}
+
+	canHideColumn(columnId: Extract<keyof TData, string>) {
+		return (
+			this.configuredColumnIds.includes(columnId as ColumnId) && !this.isRequiredColumn(columnId)
+		);
+	}
+
+	isColumnVisible(columnId: ColumnId) {
+		return this.columnVisibility[columnId] ?? true;
+	}
+
+	async setColumnVisible(columnId: ColumnId, visible: boolean) {
+		if (!this.columnVisibilityConfig || this.isRequiredColumn(columnId)) return;
+
+		const previousColumnIds = this.localVisibleColumnIds;
+		const nextColumnIds = this.configuredColumnIds.filter(
+			(id) =>
+				this.isRequiredColumn(id) ||
+				(id === columnId ? visible : this.visibleColumnIds.includes(id))
+		);
+
+		this.localVisibleColumnIds = nextColumnIds;
+
+		try {
+			await this.columnVisibilityConfig.command?.(nextColumnIds);
+		} catch (error) {
+			this.localVisibleColumnIds = previousColumnIds;
+			throw error;
+		}
 	}
 
 	get hasPagination() {
@@ -292,7 +417,7 @@ class DataTableState<TData extends DataTableRow> {
 	}
 
 	withOverride(update: (current: TData[]) => TData[]) {
-		return this.remote.withOverride((current) => update(current ?? []));
+		return this.query.withOverride((current) => update(current ?? []));
 	}
 
 	get favoriteAddLabel() {
@@ -317,7 +442,7 @@ class DataTableState<TData extends DataTableRow> {
 		const nextFavorite = !this.getFavoriteValue(row);
 
 		await this.favorite
-			.update({ id: row.id, row, isFavorite: nextFavorite })
+			.command({ id: row.id, isFavorite: nextFavorite })
 			.updates(
 				this.withOverride((rows) =>
 					rows.map((currentRow) =>
@@ -338,7 +463,10 @@ const [getDataTableContext, setDataTableContext] = createContext<DataTableState<
 // PUBLIC API
 // ----------
 
-export function setupDataTable<TData extends DataTableRow>(config: DataTableStateConfig<TData>) {
+export function setupDataTable<
+	TData extends DataTableRow,
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+>(config: DataTableStateConfig<TData, ColumnId>) {
 	// Svelte contexts are created once, so the tuple uses the base row shape.
 	// Cast at the boundary to keep each table setup strongly typed for its own row model.
 	return setDataTableContext(new DataTableState(config) as unknown as DataTableState<DataTableRow>);

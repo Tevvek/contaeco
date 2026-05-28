@@ -1,38 +1,23 @@
-import { getClients, updateClientFavorite } from '$lib/clients.remote';
-import { DataTableFavoriteButton, setupDataTable } from '$lib/components/conta-eco-table';
-import { renderComponent } from '$lib/components/ui/data-table';
+import {
+	CLIENT_FILTER_FIELDS,
+	CLIENT_SORT_FIELDS,
+	CLIENT_TABLE_COLUMNS,
+	CLIENT_VISIBILITY_COLUMNS,
+	REQUIRED_CLIENT_COLUMN_KEYS
+} from '$lib/clients.constants';
+import {
+	getClientColumns,
+	getClients,
+	saveClientColumns,
+	updateClientFavorite
+} from '$lib/clients.remote';
+import type { ClientTableRow, ClientType } from '$lib/clients.types';
+import {
+	getDataTableColumns,
+	getDataTableFavoriteColumn,
+	setupDataTable
+} from '$lib/components/conta-eco-table';
 import type { ColumnDef } from '@tanstack/table-core';
-
-type ClientType = 'company' | 'self_employed' | 'individual';
-
-type Client = {
-	id: string;
-	userId: string;
-	type: ClientType;
-	displayName: string;
-	legalName: string;
-	taxId: string | null;
-	email: string | null;
-	phone: string | null;
-	website: string | null;
-	addressLine1: string | null;
-	addressLine2: string | null;
-	postalCode: string | null;
-	city: string | null;
-	province: string | null;
-	country: string;
-	billingEmail: string | null;
-	paymentTermsDays: number | null;
-	invoiceLanguage: string | null;
-	currency: string;
-	notes: string | null;
-	isFavorite: boolean;
-	isActive: boolean;
-	createdAt: Date;
-	updatedAt: Date;
-	canBeDeleted: boolean;
-	canBeArchived: boolean;
-};
 
 const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
 	company: 'Empresa',
@@ -40,159 +25,60 @@ const CLIENT_TYPE_LABELS: Record<ClientType, string> = {
 	individual: 'Particular'
 };
 
-function emptyText(value: string | null | undefined) {
-	return value || '—';
-}
+const CLIENT_ACTIVE_LABELS: Record<string, string> = {
+	true: 'Activo',
+	false: 'Archivado'
+};
 
-const columns: ColumnDef<Client>[] = [
-	{
-		id: 'favorite',
-		header: '',
-		cell: ({ row }) =>
-			renderComponent(DataTableFavoriteButton, {
-				row: row.original
-			})
-	},
-	{
-		accessorKey: 'displayName',
-		header: 'Nombre'
-	},
-	{
-		accessorKey: 'type',
-		header: 'Tipo',
-		cell: ({ getValue }) => CLIENT_TYPE_LABELS[getValue<ClientType>()]
-	},
-	{
-		accessorKey: 'legalName',
-		header: 'Nombre fiscal'
-	},
-	{
-		accessorKey: 'taxId',
-		header: 'NIF/CIF',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'email',
-		header: 'Email',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'phone',
-		header: 'Teléfono',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'website',
-		header: 'Web',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'addressLine1',
-		header: 'Dirección 1',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'addressLine2',
-		header: 'Dirección 2',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'postalCode',
-		header: 'Código postal',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'city',
-		header: 'Ciudad',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'province',
-		header: 'Provincia',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'country',
-		header: 'País'
-	},
-	{
-		accessorKey: 'billingEmail',
-		header: 'Email facturación',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'paymentTermsDays',
-		header: 'Pago días',
-		cell: ({ getValue }) => getValue<number | null>() ?? '—'
-	},
-	{
-		accessorKey: 'invoiceLanguage',
-		header: 'Idioma factura',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'currency',
-		header: 'Moneda'
-	},
-	{
-		accessorKey: 'notes',
-		header: 'Notas',
-		cell: ({ getValue }) => emptyText(getValue<string | null>())
-	},
-	{
-		accessorKey: 'isActive',
-		header: 'Estado',
-		cell: ({ getValue }) => (getValue<boolean>() ? 'Activo' : 'Archivado')
-	}
+const columns: ColumnDef<ClientTableRow>[] = [
+	getDataTableFavoriteColumn<ClientTableRow>(),
+	...getDataTableColumns<ClientTableRow, typeof CLIENT_TABLE_COLUMNS>(CLIENT_TABLE_COLUMNS, [
+		'displayName',
+		{
+			id: 'type',
+			cell: ({ getValue }) => CLIENT_TYPE_LABELS[getValue<ClientType>()]
+		},
+		'legalName',
+		'taxId',
+		'email',
+		'phone',
+		'website',
+		'addressLine1',
+		'addressLine2',
+		'postalCode',
+		'city',
+		'province',
+		'country',
+		'billingEmail',
+		'paymentTermsDays',
+		'invoiceLanguage',
+		'currency',
+		'notes',
+		{
+			id: 'isActive',
+			cell: ({ getValue }) => CLIENT_ACTIVE_LABELS[String(getValue<boolean>())]
+		}
+	])
 ];
 
 export function setupClientsTable() {
-	setupDataTable<Client>({
-		remote: getClients(),
+	void setupDataTable({
+		query: getClients(),
 		columns,
+		columnVisibility: {
+			columns: CLIENT_VISIBILITY_COLUMNS,
+			required: REQUIRED_CLIENT_COLUMN_KEYS,
+			query: getClientColumns(),
+			command: saveClientColumns
+		},
 		sort: {
-			fields: [
-				'displayName',
-				'type',
-				'legalName',
-				'taxId',
-				'email',
-				'phone',
-				'website',
-				'addressLine1',
-				'addressLine2',
-				'postalCode',
-				'city',
-				'province',
-				'country',
-				'billingEmail',
-				'paymentTermsDays',
-				'invoiceLanguage',
-				'currency',
-				'notes',
-				'isActive'
-			]
+			fields: CLIENT_SORT_FIELDS
 		},
 		filter: {
-			fields: [
-				'displayName',
-				'legalName',
-				'taxId',
-				'email',
-				'phone',
-				'website',
-				'addressLine1',
-				'addressLine2',
-				'postalCode',
-				'city',
-				'province',
-				'country',
-				'billingEmail',
-				'notes'
-			]
+			fields: CLIENT_FILTER_FIELDS
 		},
 		favorite: {
-			update: ({ id, isFavorite }) => updateClientFavorite({ id, isFavorite }),
+			command: updateClientFavorite,
 			addLabel: 'Marcar cliente como favorito',
 			removeLabel: 'Quitar cliente de favoritos'
 		},

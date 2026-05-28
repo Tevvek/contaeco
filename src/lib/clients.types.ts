@@ -1,0 +1,30 @@
+export type ClientType = 'company' | 'self_employed' | 'individual';
+
+export type ClientTableRow = {
+	id: string;
+	userId: string;
+	type: ClientType;
+	displayName: string;
+	legalName: string;
+	taxId: string | null;
+	email: string | null;
+	phone: string | null;
+	website: string | null;
+	addressLine1: string | null;
+	addressLine2: string | null;
+	postalCode: string | null;
+	city: string | null;
+	province: string | null;
+	country: string;
+	billingEmail: string | null;
+	paymentTermsDays: number | null;
+	invoiceLanguage: string | null;
+	currency: string;
+	notes: string | null;
+	isFavorite: boolean;
+	isActive: boolean;
+	createdAt: Date;
+	updatedAt: Date;
+	canBeDeleted: boolean;
+	canBeArchived: boolean;
+};

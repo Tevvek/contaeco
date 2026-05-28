@@ -1,9 +1,18 @@
+import {
+	CLIENT_COLUMN_KEYS,
+	REQUIRED_CLIENT_COLUMN_KEYS,
+	type ClientColumnKey
+} from '$lib/clients.constants';
 import { authedCommand, authedQuery } from '$lib/remote.utils';
 import * as v from 'valibot';
 import { db } from '$lib/server/db';
-import { clients } from '$lib/server/db/schema';
+import { clients, userTablePreferences } from '$lib/server/db/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+
+// Stable DB key for this table's persisted user preferences.
+// Do not rename unless you also migrate existing user_table_preferences rows.
+const TABLE_KEY = 'clients';
 
 // HELPERS
 function canDeleteClientPlaceholder(client: { id: string }) {
@@ -21,6 +30,7 @@ function decorateClient<Client extends { id: string }>(client: Client) {
 }
 
 // SCHEMAS
+const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
 const OPTIONAL_TEXT_SCHEMA = v.optional(
 	v.pipe(
 		v.string(),
@@ -79,7 +89,47 @@ export const getClient = authedQuery(CLIENT_ID_SCHEMA, async ({ user, data: id }
 	return client ? decorateClient(client) : client;
 });
 
+/** Carga las columnas visibles preferidas del usuario. */
+export const getClientColumns = authedQuery(async ({ user }) => {
+	const preference = await db.query.userTablePreferences.findFirst({
+		where: and(
+			eq(userTablePreferences.userId, user.id),
+			eq(userTablePreferences.tableKey, TABLE_KEY)
+		)
+	});
+
+	return preference?.visibleColumns ?? null;
+});
+
 // COMMANDS
+/** Guarda las columnas visibles seleccionadas. */
+export const saveClientColumns = authedCommand(
+	VISIBLE_CLIENT_COLUMNS_SCHEMA,
+	async ({ user, data }) => {
+		const visibleColumns = [
+			...new Set<ClientColumnKey>([...(data as ClientColumnKey[]), ...REQUIRED_CLIENT_COLUMN_KEYS])
+		];
+
+		await db
+			.insert(userTablePreferences)
+			.values({
+				id: randomUUID(),
+				userId: user.id,
+				tableKey: TABLE_KEY,
+				visibleColumns
+			})
+			.onConflictDoUpdate({
+				target: [userTablePreferences.userId, userTablePreferences.tableKey],
+				set: {
+					visibleColumns,
+					updatedAt: new Date()
+				}
+			});
+
+		void getClientColumns().set(visibleColumns);
+		return { success: true };
+	}
+);
 /** Crea un cliente para el usuario autenticado. */
 export const createClient = authedCommand(CREATE_CLIENT_SCHEMA, async ({ user, data }) => {
 	const id = randomUUID();
