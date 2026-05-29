@@ -2,6 +2,7 @@ import type { CellContext, ColumnDef } from '@tanstack/table-core';
 import type { DataTableColumnConfig } from '$lib/data-table.constants';
 import { renderComponent } from '$lib/components/ui/data-table';
 import DataTableFavoriteButton from './data-table-favorite-button.svelte';
+import DataTableFavoriteHeader from './data-table-favorite-header.svelte';
 
 type DataTableColumnSpec<TData, ColumnId extends string> =
 	| ColumnId
@@ -36,13 +37,22 @@ export function getDataTableColumns<
 	});
 }
 
-export function getDataTableFavoriteColumn<TData extends { id: string }>(): ColumnDef<TData> {
+type DataTableFavoriteColumnOptions = {
+	sortable?: boolean;
+};
+
+export function getDataTableFavoriteColumn<TData extends { id: string; isFavorite: boolean }>(
+	options: DataTableFavoriteColumnOptions = {}
+): ColumnDef<TData> {
 	return {
-		id: 'favorite',
-		header: '',
+		id: 'isFavorite',
+		accessorKey: 'isFavorite',
+		header: () => renderComponent(DataTableFavoriteHeader),
 		cell: ({ row }) =>
 			renderComponent(DataTableFavoriteButton, {
 				row: row.original
-			})
+			}),
+		enableSorting: options.sortable ?? true,
+		sortDescFirst: true
 	};
 }

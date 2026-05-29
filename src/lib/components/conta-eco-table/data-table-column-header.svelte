@@ -10,24 +10,52 @@
 
 	let { header }: Props = $props();
 	const sorted = $derived(header.column.getIsSorted());
+	const isFavoriteHeader = $derived(header.column.id === 'isFavorite');
 </script>
 
-{#if header.column.getCanSort()}
+{#snippet HeaderContent()}
+	<FlexRender content={header.column.columnDef.header} context={header.getContext()} />
+{/snippet}
+
+{#snippet SortIcon()}
+	{#if sorted === 'asc'}
+		<ArrowUp class="size-3 text-muted-foreground" />
+	{:else if sorted === 'desc'}
+		<ArrowDown class="size-3 text-muted-foreground" />
+	{:else}
+		<ArrowUpDown class="size-3 text-muted-foreground" />
+	{/if}
+{/snippet}
+
+{#snippet FavoriteSortableHeader()}
 	<Button
 		variant="ghost"
 		size="sm"
-		class="-ms-2 h-8 data-[state=open]:bg-accent"
+		class="-ms-px h-8 gap-1.5 px-2 data-[state=open]:bg-accent"
+		aria-label="Ordenar por favoritos"
 		onclick={header.column.getToggleSortingHandler()}
 	>
-		<FlexRender content={header.column.columnDef.header} context={header.getContext()} />
-		{#if sorted === 'asc'}
-			<ArrowUp class="ms-2 size-4" />
-		{:else if sorted === 'desc'}
-			<ArrowDown class="ms-2 size-4" />
-		{:else}
-			<ArrowUpDown class="ms-2 size-4" />
-		{/if}
+		{@render HeaderContent()}
+		{@render SortIcon()}
 	</Button>
+{/snippet}
+
+{#snippet StandardSortableHeader()}
+	<Button
+		variant="ghost"
+		size="sm"
+		class="-ms-2 h-8 gap-1.5 data-[state=open]:bg-accent"
+		onclick={header.column.getToggleSortingHandler()}
+	>
+		{@render HeaderContent()}
+		{@render SortIcon()}
+	</Button>
+{/snippet}
+
+{#if !header.column.getCanSort()}
+	{@render HeaderContent()}
+{:else if isFavoriteHeader}
+	{@render FavoriteSortableHeader()}
 {:else}
-	<FlexRender content={header.column.columnDef.header} context={header.getContext()} />
+	{@render StandardSortableHeader()}
 {/if}

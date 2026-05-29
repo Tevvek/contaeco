@@ -124,8 +124,9 @@ class DataTableState<
 
 			return {
 				...column,
-				enableHiding: columnKey ? this.canHideColumn(columnKey) : false,
-				enableSorting: columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false,
+				enableHiding: column.enableHiding ?? (columnKey ? this.canHideColumn(columnKey) : false),
+				enableSorting:
+					column.enableSorting ?? (columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false),
 				filterFn: columnKey && this.isSelectFilterColumn(columnKey) ? 'equals' : column.filterFn
 			};
 		});
