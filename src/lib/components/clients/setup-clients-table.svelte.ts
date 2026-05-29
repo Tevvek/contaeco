@@ -1,13 +1,16 @@
 import {
+	CLIENT_SORT_FIELDS,
 	CLIENT_TABLE_COLUMNS,
-	CLIENT_TABLE_FEATURES,
+	CLIENT_TABLE_CONTROLS,
 	CLIENT_VISIBILITY_COLUMNS,
 	REQUIRED_CLIENT_COLUMN_KEYS
 } from '$lib/clients.constants';
 import {
 	getClientColumns,
+	getClientSorting,
 	getClients,
 	saveClientColumns,
+	saveClientSorting,
 	updateClientFavorite
 } from '$lib/clients.remote';
 import type { ClientTableRow, ClientType } from '$lib/clients.types';
@@ -69,8 +72,13 @@ export function setupClientsTable(config: SetupClientsTableConfig = {}) {
 		query: getClients(),
 		columns,
 		initialSearchParams: config.initialSearchParams,
+		controls: CLIENT_TABLE_CONTROLS,
 		loadingMessage: 'Cargando clientes...',
-		features: CLIENT_TABLE_FEATURES,
+		sorting: {
+			fields: CLIENT_SORT_FIELDS,
+			query: getClientSorting(),
+			command: saveClientSorting
+		},
 		columnVisibility: {
 			columns: CLIENT_VISIBILITY_COLUMNS,
 			required: REQUIRED_CLIENT_COLUMN_KEYS,

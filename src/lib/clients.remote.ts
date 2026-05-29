@@ -1,5 +1,6 @@
 import {
 	CLIENT_COLUMN_KEYS,
+	CLIENT_SORTING_FIELDS,
 	REQUIRED_CLIENT_COLUMN_KEYS,
 	type ClientColumnKey
 } from '$lib/clients.constants';
@@ -31,6 +32,12 @@ function decorateClient<Client extends { id: string }>(client: Client) {
 
 // SCHEMAS
 const VISIBLE_CLIENT_COLUMNS_SCHEMA = v.array(v.picklist(CLIENT_COLUMN_KEYS));
+const CLIENT_SORTING_SCHEMA = v.nullable(
+	v.object({
+		id: v.picklist(CLIENT_SORTING_FIELDS),
+		desc: v.boolean()
+	})
+);
 const OPTIONAL_TEXT_SCHEMA = v.optional(
 	v.pipe(
 		v.string(),
@@ -101,6 +108,20 @@ export const getClientColumns = authedQuery(async ({ user }) => {
 	return preference?.visibleColumns ?? null;
 });
 
+/** Carga el orden preferido de la tabla de clientes. */
+export const getClientSorting = authedQuery(async ({ user }) => {
+	const preference = await db.query.userTablePreferences.findFirst({
+		where: and(
+			eq(userTablePreferences.userId, user.id),
+			eq(userTablePreferences.tableKey, TABLE_KEY)
+		)
+	});
+
+	const parsedSorting = v.safeParse(CLIENT_SORTING_SCHEMA, preference?.sorting ?? null);
+
+	return parsedSorting.success ? parsedSorting.output : null;
+});
+
 // COMMANDS
 /** Guarda las columnas visibles seleccionadas. */
 export const saveClientColumns = authedCommand(
@@ -130,6 +151,32 @@ export const saveClientColumns = authedCommand(
 		return { success: true };
 	}
 );
+
+/** Guarda el orden preferido de la tabla de clientes. */
+export const saveClientSorting = authedCommand(
+	CLIENT_SORTING_SCHEMA,
+	async ({ user, data: sorting }) => {
+		await db
+			.insert(userTablePreferences)
+			.values({
+				id: randomUUID(),
+				userId: user.id,
+				tableKey: TABLE_KEY,
+				sorting
+			})
+			.onConflictDoUpdate({
+				target: [userTablePreferences.userId, userTablePreferences.tableKey],
+				set: {
+					sorting,
+					updatedAt: new Date()
+				}
+			});
+
+		void getClientSorting().set(sorting);
+		return { success: true };
+	}
+);
+
 /** Crea un cliente para el usuario autenticado. */
 export const createClient = authedCommand(CREATE_CLIENT_SCHEMA, async ({ user, data }) => {
 	const id = randomUUID();

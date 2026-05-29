@@ -50,6 +50,20 @@
       "when": 1779798840640,
       "tag": "0006_lively_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1780055393999,
+      "tag": "0007_outgoing_tempest",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1780057905374,
+      "tag": "0008_pink_microbe",
+      "breakpoints": true
     }
   ]
 }

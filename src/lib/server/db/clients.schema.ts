@@ -1,5 +1,15 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+	boolean,
+	index,
+	integer,
+	jsonb,
+	pgEnum,
+	pgTable,
+	text,
+	timestamp,
+	uniqueIndex
+} from 'drizzle-orm/pg-core';
 
 import { user } from './auth.schema';
 
@@ -61,7 +71,8 @@ export const userTablePreferences = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		tableKey: text('table_key').notNull(),
-		visibleColumns: jsonb('visible_columns').$type<string[]>().notNull(),
+		visibleColumns: jsonb('visible_columns').$type<string[] | null>(),
+		sorting: jsonb('sorting').$type<{ id: string; desc: boolean } | null>(),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at')
 			.defaultNow()

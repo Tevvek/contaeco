@@ -1,5 +1,5 @@
 import type { ClientTableRow } from '$lib/clients.types';
-import { defineDataTableFeatures } from '$lib/components/conta-eco-table';
+import { defineDataTableControls } from '$lib/components/conta-eco-table';
 import {
 	defineDataTableColumns,
 	getColumnKeys,
@@ -106,6 +106,8 @@ export type ClientColumnKey = (typeof CLIENT_TABLE_COLUMNS)[number]['id'];
 export const CLIENT_COLUMN_KEYS = getColumnKeys(CLIENT_TABLE_COLUMNS);
 export const REQUIRED_CLIENT_COLUMN_KEYS = getRequiredColumnKeys(CLIENT_TABLE_COLUMNS);
 export const CLIENT_SORT_FIELDS = getSortableColumnKeys(CLIENT_TABLE_COLUMNS);
+export const CLIENT_SORTING_FIELDS = ['isFavorite', ...CLIENT_SORT_FIELDS] as const;
+export type ClientSortingKey = (typeof CLIENT_SORTING_FIELDS)[number];
 export const CLIENT_FILTER_FIELDS = getFilterableColumnKeys(CLIENT_TABLE_COLUMNS);
 export const CLIENT_VISIBILITY_COLUMNS = getVisibilityColumns(CLIENT_TABLE_COLUMNS);
 
@@ -114,10 +116,7 @@ export const CLIENT_ACTIVE_FILTER_OPTIONS = [
 	{ value: false, label: 'Archivados' }
 ] as const;
 
-export const CLIENT_TABLE_FEATURES = defineDataTableFeatures<ClientTableRow>()({
-	sort: {
-		fields: CLIENT_SORT_FIELDS
-	},
+export const CLIENT_TABLE_CONTROLS = defineDataTableControls<ClientTableRow>()({
 	filter: {
 		fields: CLIENT_FILTER_FIELDS,
 		queryParam: 'buscar'

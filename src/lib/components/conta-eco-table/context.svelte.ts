@@ -23,8 +23,8 @@ import {
 } from './search-params';
 import type {
 	DataTableColumnVisibilityConfig,
+	DataTableControlsConfig,
 	DataTableFavoriteConfig,
-	DataTableFeaturesConfig,
 	DataTableFilterConfig,
 	DataTableInitialSearchParams,
 	DataTablePaginationConfig,
@@ -34,6 +34,7 @@ import type {
 	DataTableSelectFilterConfig,
 	DataTableSelectFilterValue,
 	DataTableSortConfig,
+	DataTableSorting,
 	DataTableStateConfig,
 	GlobalFilterState
 } from './types';
@@ -53,13 +54,15 @@ const TABLE_ROW_HEIGHT = 49;
 
 class DataTableState<
 	TData extends DataTableRow,
-	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>,
+	SortId extends Extract<keyof TData, string> = Extract<keyof TData, string>
 > {
 	readonly query: DataTableQuery<TData>;
 	readonly columns: ColumnDef<TData>[];
+	readonly controls: DataTableControlsConfig<TData> | null;
 	readonly filter: DataTableFilterConfig<TData> | null;
 	readonly selectFilters: readonly DataTableSelectFilterConfig<TData>[];
-	readonly sort: DataTableSortConfig<TData> | null;
+	readonly sortingConfig: DataTableSortConfig<TData, SortId> | null;
 	readonly columnVisibilityConfig: DataTableColumnVisibilityConfig<TData, ColumnId> | null;
 	readonly favorite: DataTableFavoriteConfig<TData> | null;
 	readonly paginationConfig: DataTablePaginationConfig | null;
@@ -71,8 +74,9 @@ class DataTableState<
 	readonly table: Table<TData>;
 
 	globalFilter = $state<GlobalFilterState>('');
+	// Local values are optimistic client-side overrides while persisted table preferences save.
 	localSelectFilterValues = $state<Record<string, DataTableSelectFilterValue | undefined>>({});
-	sorting = $state<SortingState>([]);
+	localSorting = $state<SortingState | null>(null);
 	localVisibleColumnIds = $state<ColumnId[] | null>(null);
 
 	// Normalize the query shape into the plain array TanStack expects.
@@ -88,6 +92,9 @@ class DataTableState<
 			return value === undefined ? [] : [{ id: filter.field, value }];
 		})
 	);
+	sorting = $derived.by<SortingState>(
+		() => this.localSorting ?? this.getSortingState(this.savedSorting)
+	);
 	columnVisibility = $derived.by<VisibilityState>(() => {
 		if (!this.columnVisibilityConfig) return {};
 
@@ -100,19 +107,20 @@ class DataTableState<
 		);
 	});
 
-	constructor(config: DataTableStateConfig<TData, ColumnId>) {
+	constructor(config: DataTableStateConfig<TData, ColumnId, SortId>) {
 		this.query = config.query;
-		this.filter = config.features?.filter ?? null;
-		this.selectFilters = config.features?.selectFilters ?? [];
-		this.sort = config.features?.sort ?? null;
+		this.controls = config.controls ?? null;
+		this.filter = this.controls?.filter ?? null;
+		this.selectFilters = this.controls?.selectFilters ?? [];
+		this.sortingConfig = config.sorting ?? null;
 		this.columnVisibilityConfig = config.columnVisibility ?? null;
 		this.favorite = config.favorite ?? null;
-		this.paginationConfig = config.features?.pagination ?? null;
+		this.paginationConfig = this.controls?.pagination ?? null;
 		this.pageSizeOptions = this.paginationConfig?.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
 		this.initialSearchParams = config.initialSearchParams ?? {};
 		this.searchParams =
-			browser && hasDataTableSearchParams(config.features)
-				? (useSearchParams(getDataTableSearchParamsSchema(config.features, this.pageSizeOptions), {
+			browser && hasDataTableSearchParams(config.controls)
+				? (useSearchParams(getDataTableSearchParamsSchema(config.controls, this.pageSizeOptions), {
 						pushHistory: false,
 						noScroll: true
 					}) as unknown as DataTableSearchParams)
@@ -126,7 +134,8 @@ class DataTableState<
 				...column,
 				enableHiding: column.enableHiding ?? (columnKey ? this.canHideColumn(columnKey) : false),
 				enableSorting:
-					column.enableSorting ?? (columnKey ? (this.sort?.fields.includes(columnKey) ?? false) : false),
+					column.enableSorting ??
+					(columnKey ? (this.sortingConfig?.fields.includes(columnKey as SortId) ?? false) : false),
 				filterFn: columnKey && this.isSelectFilterColumn(columnKey) ? 'equals' : column.filterFn
 			};
 		});
@@ -174,11 +183,7 @@ class DataTableState<
 
 			// SORTING
 			enableMultiSort: false,
-			onSortingChange: (updater) => {
-				if (updater instanceof Function) this.sorting = updater(this.sorting);
-				else this.sorting = updater;
-				this.resetPage();
-			},
+			onSortingChange: (updater) => this.setSorting(updater),
 
 			// PAGINATION
 			// Keep URL-owned pagination stable across the initial query data load.
@@ -255,8 +260,12 @@ class DataTableState<
 		return this.isColumnVisibilityReady;
 	}
 
+	get isSortingReady() {
+		return !this.sortingConfig?.query || this.sortingConfig.query.current !== undefined;
+	}
+
 	get isInitialLoading() {
-		return !this.isColumnLayoutReady || !this.isDataReady;
+		return !this.isColumnLayoutReady || !this.isSortingReady || !this.isDataReady;
 	}
 
 	get visibleColumnCount() {
@@ -282,6 +291,49 @@ class DataTableState<
 		}
 
 		this.table.setGlobalFilter(value);
+	}
+
+	get savedSorting() {
+		if (!this.sortingConfig) return null;
+		if (this.sortingConfig.query?.current !== undefined) return this.sortingConfig.query.current;
+
+		return null;
+	}
+
+	getSortingState(sorting: DataTableSorting<SortId> | undefined) {
+		if (!sorting || !this.canSortColumn(sorting.id)) return [];
+
+		return [{ id: sorting.id, desc: sorting.desc }];
+	}
+
+	getSavedSorting(sorting: SortingState): DataTableSorting<SortId> {
+		const [sort] = sorting;
+		if (!sort) return null;
+
+		return { id: sort.id as SortId, desc: sort.desc };
+	}
+
+	canSortColumn(columnId: string) {
+		return this.columns.some((column) => getColumnId(column) === columnId && column.enableSorting);
+	}
+
+	setSorting(updater: SortingState | ((currentSorting: SortingState) => SortingState)) {
+		const previousSorting = this.localSorting;
+		const nextSorting = updater instanceof Function ? updater(this.sorting) : updater;
+
+		this.localSorting = nextSorting.slice(0, 1);
+		this.resetPage();
+		void this.saveSorting(previousSorting);
+	}
+
+	async saveSorting(previousSorting: SortingState | null) {
+		if (!this.sortingConfig?.command) return;
+
+		try {
+			await this.sortingConfig.command(this.getSavedSorting(this.localSorting ?? []));
+		} catch {
+			this.localSorting = previousSorting;
+		}
 	}
 
 	getSearchParamString(key: string) {
@@ -527,14 +579,15 @@ const [getDataTableContext, setDataTableContext] = createContext<DataTableState<
 // PUBLIC API
 // ----------
 
-export function defineDataTableFeatures<TData extends DataTableRow>() {
-	return <const Config extends DataTableFeaturesConfig<TData>>(config: Config) => config;
+export function defineDataTableControls<TData extends DataTableRow>() {
+	return <const Config extends DataTableControlsConfig<TData>>(config: Config) => config;
 }
 
 export function setupDataTable<
 	TData extends DataTableRow,
-	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
->(config: DataTableStateConfig<TData, ColumnId>) {
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>,
+	SortId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+>(config: DataTableStateConfig<TData, ColumnId, SortId>) {
 	// Svelte contexts are created once, so the tuple uses the base row shape.
 	// Cast at the boundary to keep each table setup strongly typed for its own row model.
 	return setDataTableContext(new DataTableState(config) as unknown as DataTableState<DataTableRow>);

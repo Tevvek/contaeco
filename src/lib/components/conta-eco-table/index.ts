@@ -9,14 +9,14 @@ export { default as DataTablePaginationControlsSkeleton } from './data-table-pag
 export { default as DataTablePaginationCountSkeleton } from './data-table-pagination-count-skeleton.svelte';
 export { default as DataTableSelectFilter } from './data-table-select-filter.svelte';
 export { default as DataTableView } from './data-table-view.svelte';
-export { defineDataTableFeatures, getDataTable, setupDataTable } from './context.svelte';
+export { defineDataTableControls, getDataTable, setupDataTable } from './context.svelte';
 export {
 	getDataTableInitialSearchParams,
 	getDataTableSearchParamKeys,
 	type DataTableSearchParamsConfig
 } from './search-params';
 export type {
-	DataTableFeaturesConfig,
+	DataTableControlsConfig,
 	DataTableFilterConfig,
 	DataTableInitialSearchParams,
 	DataTablePaginationConfig,

@@ -1,0 +1,1 @@
+ALTER TABLE "user_table_preferences" ALTER COLUMN "visible_columns" DROP NOT NULL;

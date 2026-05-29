@@ -1,5 +1,5 @@
 import { createSearchParamsSchema, type SchemaTypeConfig } from 'runed/kit';
-import type { DataTableFeaturesConfig, DataTableRow } from './types';
+import type { DataTableControlsConfig, DataTableRow } from './types';
 
 export type DataTableSearchParamsConfig = {
 	filter?: { queryParam?: string };
@@ -28,21 +28,21 @@ export function getDataTableInitialSearchParams(url: URL, config: DataTableSearc
 }
 
 export function getDataTableSearchParamsSchema<TData extends DataTableRow>(
-	features: DataTableFeaturesConfig<TData> | undefined,
+	controls: DataTableControlsConfig<TData> | undefined,
 	pageSizeOptions: number[]
 ) {
 	const schema: Record<string, SchemaTypeConfig> = {};
 
-	if (features?.pagination) {
+	if (controls?.pagination) {
 		schema[PAGE_SEARCH_PARAM] = { type: 'number', default: 1 };
 		schema[PAGE_SIZE_SEARCH_PARAM] = { type: 'number', default: pageSizeOptions[0] };
 	}
 
-	if (features?.filter?.queryParam) {
-		schema[features.filter.queryParam] = { type: 'string', default: '' };
+	if (controls?.filter?.queryParam) {
+		schema[controls.filter.queryParam] = { type: 'string', default: '' };
 	}
 
-	for (const filter of features?.selectFilters ?? []) {
+	for (const filter of controls?.selectFilters ?? []) {
 		if (filter.queryParam) schema[filter.queryParam] = { type: 'string', default: '' };
 	}
 
@@ -50,11 +50,11 @@ export function getDataTableSearchParamsSchema<TData extends DataTableRow>(
 }
 
 export function hasDataTableSearchParams<TData extends DataTableRow>(
-	features: DataTableFeaturesConfig<TData> | undefined
+	controls: DataTableControlsConfig<TData> | undefined
 ) {
 	return Boolean(
-		features?.pagination ||
-		features?.filter?.queryParam ||
-		features?.selectFilters?.some(({ queryParam }) => queryParam)
+		controls?.pagination ||
+		controls?.filter?.queryParam ||
+		controls?.selectFilters?.some(({ queryParam }) => queryParam)
 	);
 }

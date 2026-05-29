@@ -16,8 +16,22 @@ export type DataTableFilterConfig<TData extends DataTableRow> = {
 	queryParam?: string;
 };
 
-export type DataTableSortConfig<TData extends DataTableRow> = {
-	fields: readonly Extract<keyof TData, string>[];
+export type DataTableSorting<ColumnId extends string = string> = {
+	id: ColumnId;
+	desc: boolean;
+} | null;
+
+export type DataTableSortQuery<ColumnId extends string> = {
+	current: DataTableSorting<ColumnId> | null | undefined;
+};
+
+export type DataTableSortConfig<
+	TData extends DataTableRow,
+	SortId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+> = {
+	fields: readonly SortId[];
+	query?: DataTableSortQuery<SortId>;
+	command?: (sorting: DataTableSorting<SortId>) => Promise<unknown>;
 };
 
 export type DataTableSelectFilterValue = string | number | boolean;
@@ -89,20 +103,21 @@ export type DataTableSearchParams = Record<string, string | number | boolean>;
 
 export type DataTableInitialSearchParams = Record<string, string | undefined>;
 
-export type DataTableFeaturesConfig<TData extends DataTableRow> = {
+export type DataTableControlsConfig<TData extends DataTableRow> = {
 	filter?: DataTableFilterConfig<TData>;
 	selectFilters?: readonly DataTableSelectFilterConfig<TData>[];
-	sort?: DataTableSortConfig<TData>;
 	pagination?: DataTablePaginationConfig;
 };
 
 export type DataTableStateConfig<
 	TData extends DataTableRow,
-	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>
+	ColumnId extends Extract<keyof TData, string> = Extract<keyof TData, string>,
+	SortId extends Extract<keyof TData, string> = Extract<keyof TData, string>
 > = {
 	query: DataTableQuery<TData>;
 	columns: ColumnDef<TData>[];
-	features?: DataTableFeaturesConfig<TData>;
+	controls?: DataTableControlsConfig<TData>;
+	sorting?: DataTableSortConfig<TData, SortId>;
 	columnVisibility?: DataTableColumnVisibilityConfig<TData, ColumnId>;
 	favorite?: DataTableFavoriteConfig<TData>;
 	emptyMessage?: string;
