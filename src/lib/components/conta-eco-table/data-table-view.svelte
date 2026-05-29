@@ -17,7 +17,7 @@
 	const emptyColSpan = $derived(dataTable.visibleColumnCount);
 </script>
 
-{#if dataTable.hasToolbar}
+{#snippet Toolbar()}
 	<div class="flex flex-wrap items-center gap-2 py-4">
 		<DataTableFilter />
 		<DataTableSelectFilter />
@@ -25,44 +25,64 @@
 			<DataTableColumnVisibility />
 		</div>
 	</div>
+{/snippet}
+
+{#snippet TableHeader()}
+	<Table.Header>
+		{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
+			<Table.Row>
+				{#each headerGroup.headers as header (header.id)}
+					<Table.Head colspan={header.colSpan} scope="col">
+						{#if !header.isPlaceholder}
+							<DataTableColumnHeader {header} />
+						{/if}
+					</Table.Head>
+				{/each}
+			</Table.Row>
+		{/each}
+	</Table.Header>
+{/snippet}
+
+{#snippet EmptyRow()}
+	<Table.Row>
+		<Table.Cell colspan={emptyColSpan} class="h-24 text-center">
+			{dataTable.emptyMessage}
+		</Table.Cell>
+	</Table.Row>
+{/snippet}
+
+{#snippet TableRows()}
+	{#each table.getRowModel().rows as row (row.id)}
+		<Table.Row class="hover:bg-primary/10">
+			{#each row.getVisibleCells() as cell (cell.id)}
+				<Table.Cell>
+					<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+				</Table.Cell>
+			{/each}
+		</Table.Row>
+	{:else}
+		{@render EmptyRow()}
+	{/each}
+{/snippet}
+
+{#snippet LoadedTable()}
+	<Table.Root>
+		{@render TableHeader()}
+		<Table.Body>
+			{@render TableRows()}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+{#if dataTable.hasToolbar}
+	{@render Toolbar()}
 {/if}
 
 <div class="overflow-hidden rounded-md border">
 	{#if dataTable.isInitialLoading}
 		<DataTableLoadingState />
 	{:else}
-		<Table.Root>
-			<Table.Header>
-				{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
-					<Table.Row>
-						{#each headerGroup.headers as header (header.id)}
-							<Table.Head colspan={header.colSpan} scope="col">
-								{#if !header.isPlaceholder}
-									<DataTableColumnHeader {header} />
-								{/if}
-							</Table.Head>
-						{/each}
-					</Table.Row>
-				{/each}
-			</Table.Header>
-			<Table.Body>
-				{#each table.getRowModel().rows as row (row.id)}
-					<Table.Row class="hover:bg-primary/10">
-						{#each row.getVisibleCells() as cell (cell.id)}
-							<Table.Cell>
-								<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
-							</Table.Cell>
-						{/each}
-					</Table.Row>
-				{:else}
-					<Table.Row>
-						<Table.Cell colspan={emptyColSpan} class="h-24 text-center">
-							{dataTable.emptyMessage}
-						</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
+		{@render LoadedTable()}
 	{/if}
 </div>
 
