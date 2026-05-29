@@ -31,7 +31,7 @@
 	<Button
 		variant="ghost"
 		size="sm"
-		class="-ms-px h-8 gap-1.5 px-2 data-[state=open]:bg-accent"
+		class="-ms-px h-8 cursor-pointer gap-1.5 px-2 hover:bg-transparent dark:hover:bg-transparent data-[state=open]:bg-accent"
 		aria-label="Ordenar por favoritos"
 		onclick={header.column.getToggleSortingHandler()}
 	>
@@ -44,7 +44,7 @@
 	<Button
 		variant="ghost"
 		size="sm"
-		class="-ms-2 h-8 gap-1.5 data-[state=open]:bg-accent"
+		class="-ms-2 h-8 cursor-pointer gap-1.5 hover:bg-transparent dark:hover:bg-transparent data-[state=open]:bg-accent"
 		onclick={header.column.getToggleSortingHandler()}
 	>
 		{@render HeaderContent()}
