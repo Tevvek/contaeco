@@ -10,37 +10,95 @@ import {
 } from '$lib/data-table.constants';
 
 export const CLIENT_TABLE_COLUMNS = defineDataTableColumns<ClientTableRow>()([
-	{ id: 'displayName', label: 'Nombre', sortable: true, filterable: true, hideable: false },
-	{ id: 'type', label: 'Tipo', sortable: true, filterable: false, hideable: true },
-	{ id: 'legalName', label: 'Nombre fiscal', sortable: true, filterable: true, hideable: true },
-	{ id: 'taxId', label: 'NIF/CIF', sortable: true, filterable: true, hideable: true },
-	{ id: 'email', label: 'Email', sortable: true, filterable: true, hideable: true },
-	{ id: 'phone', label: 'Teléfono', sortable: true, filterable: true, hideable: true },
-	{ id: 'website', label: 'Web', sortable: true, filterable: true, hideable: true },
-	{ id: 'addressLine1', label: 'Dirección', sortable: true, filterable: true, hideable: true },
-	{ id: 'addressLine2', label: 'Dirección 2', sortable: true, filterable: true, hideable: true },
-	{ id: 'postalCode', label: 'CP', sortable: true, filterable: true, hideable: true },
-	{ id: 'city', label: 'Ciudad', sortable: true, filterable: true, hideable: true },
-	{ id: 'province', label: 'Provincia', sortable: true, filterable: true, hideable: true },
-	{ id: 'country', label: 'País', sortable: true, filterable: true, hideable: true },
+	{
+		id: 'displayName',
+		label: 'Nombre',
+		sortable: true,
+		filterable: true,
+		hideable: false,
+		width: 'lg'
+	},
+	{ id: 'type', label: 'Tipo', sortable: true, filterable: false, hideable: true, width: 'sm' },
+	{
+		id: 'legalName',
+		label: 'Nombre fiscal',
+		sortable: true,
+		filterable: true,
+		hideable: true,
+		width: 'lg'
+	},
+	{ id: 'taxId', label: 'NIF/CIF', sortable: true, filterable: true, hideable: true, width: 'md' },
+	{ id: 'email', label: 'Email', sortable: true, filterable: true, hideable: true, width: 'lg' },
+	{ id: 'phone', label: 'Teléfono', sortable: true, filterable: true, hideable: true, width: 'md' },
+	{ id: 'website', label: 'Web', sortable: true, filterable: true, hideable: true, width: 'lg' },
+	{
+		id: 'addressLine1',
+		label: 'Dirección',
+		sortable: true,
+		filterable: true,
+		hideable: true,
+		width: 'xl'
+	},
+	{
+		id: 'addressLine2',
+		label: 'Dirección 2',
+		sortable: true,
+		filterable: true,
+		hideable: true,
+		width: 'lg'
+	},
+	{ id: 'postalCode', label: 'CP', sortable: true, filterable: true, hideable: true, width: 'sm' },
+	{ id: 'city', label: 'Ciudad', sortable: true, filterable: true, hideable: true, width: 'md' },
+	{
+		id: 'province',
+		label: 'Provincia',
+		sortable: true,
+		filterable: true,
+		hideable: true,
+		width: 'md'
+	},
+	{ id: 'country', label: 'País', sortable: true, filterable: true, hideable: true, width: 'sm' },
 	{
 		id: 'billingEmail',
 		label: 'Email facturación',
 		sortable: true,
 		filterable: true,
-		hideable: true
+		hideable: true,
+		width: 'lg'
 	},
 	{
 		id: 'paymentTermsDays',
 		label: 'Días de pago',
 		sortable: true,
 		filterable: false,
-		hideable: true
+		hideable: true,
+		width: 'sm'
 	},
-	{ id: 'invoiceLanguage', label: 'Idioma', sortable: true, filterable: false, hideable: true },
-	{ id: 'currency', label: 'Moneda', sortable: true, filterable: false, hideable: true },
-	{ id: 'notes', label: 'Notas', sortable: true, filterable: true, hideable: true },
-	{ id: 'isActive', label: 'Activo', sortable: true, filterable: false, hideable: true }
+	{
+		id: 'invoiceLanguage',
+		label: 'Idioma',
+		sortable: true,
+		filterable: false,
+		hideable: true,
+		width: 'sm'
+	},
+	{
+		id: 'currency',
+		label: 'Moneda',
+		sortable: true,
+		filterable: false,
+		hideable: true,
+		width: 'sm'
+	},
+	{ id: 'notes', label: 'Notas', sortable: true, filterable: true, hideable: true, width: 'xl' },
+	{
+		id: 'isActive',
+		label: 'Activo',
+		sortable: true,
+		filterable: false,
+		hideable: true,
+		width: 'sm'
+	}
 ]);
 
 export type ClientColumnKey = (typeof CLIENT_TABLE_COLUMNS)[number]['id'];

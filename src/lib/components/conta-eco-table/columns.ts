@@ -1,5 +1,8 @@
 import type { CellContext, ColumnDef } from '@tanstack/table-core';
-import type { DataTableColumnConfig } from '$lib/data-table.constants';
+import {
+	getDataTableColumnWidthValue,
+	type DataTableColumnConfig
+} from '$lib/data-table.constants';
 import { renderComponent } from '$lib/components/ui/data-table';
 import DataTableFavoriteButton from './data-table-favorite-button.svelte';
 import DataTableFavoriteHeader from './data-table-favorite-header.svelte';
@@ -32,6 +35,7 @@ export function getDataTableColumns<
 			accessorKey: column.id,
 			header: column.label,
 			cell: getDefaultDataTableCell,
+			size: getDataTableColumnWidthValue(column.width),
 			...override
 		};
 	});
@@ -52,6 +56,7 @@ export function getDataTableFavoriteColumn<TData extends { id: string; isFavorit
 			renderComponent(DataTableFavoriteButton, {
 				row: row.original
 			}),
+		size: getDataTableColumnWidthValue('xs'),
 		enableSorting: options.sortable ?? true,
 		sortDescFirst: true
 	};

@@ -1,10 +1,25 @@
+export const DATA_TABLE_COLUMN_WIDTHS = {
+	xs: 72,
+	sm: 120,
+	md: 180,
+	lg: 240,
+	xl: 320
+} as const;
+
+export type DataTableColumnWidth = keyof typeof DATA_TABLE_COLUMN_WIDTHS;
+
 export type DataTableColumnConfig<ColumnId extends string = string> = {
 	id: ColumnId;
 	label: string;
 	sortable: boolean;
 	filterable: boolean;
 	hideable: boolean;
+	width?: DataTableColumnWidth;
 };
+
+export function getDataTableColumnWidthValue(width: DataTableColumnWidth = 'md') {
+	return DATA_TABLE_COLUMN_WIDTHS[width];
+}
 
 export function defineDataTableColumns<Row>() {
 	return <const Columns extends readonly DataTableColumnConfig<Extract<keyof Row, string>>[]>(

@@ -27,12 +27,20 @@
 	</div>
 {/snippet}
 
+{#snippet ColumnWidths()}
+	<colgroup>
+		{#each table.getVisibleLeafColumns() as column (column.id)}
+			<col style={`width: ${column.getSize()}px`} />
+		{/each}
+	</colgroup>
+{/snippet}
+
 {#snippet TableHeader()}
 	<Table.Header>
 		{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
 			<Table.Row>
 				{#each headerGroup.headers as header (header.id)}
-					<Table.Head colspan={header.colSpan} scope="col">
+					<Table.Head colspan={header.colSpan} scope="col" class="overflow-hidden">
 						{#if !header.isPlaceholder}
 							<DataTableColumnHeader {header} />
 						{/if}
@@ -55,7 +63,7 @@
 	{#each table.getRowModel().rows as row (row.id)}
 		<Table.Row class="hover:bg-primary/10">
 			{#each row.getVisibleCells() as cell (cell.id)}
-				<Table.Cell>
+				<Table.Cell class="truncate">
 					<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
 				</Table.Cell>
 			{/each}
@@ -66,7 +74,8 @@
 {/snippet}
 
 {#snippet LoadedTable()}
-	<Table.Root>
+	<Table.Root class="table-fixed" style={`width: ${table.getTotalSize()}px; min-width: 100%;`}>
+		{@render ColumnWidths()}
 		{@render TableHeader()}
 		<Table.Body>
 			{@render TableRows()}

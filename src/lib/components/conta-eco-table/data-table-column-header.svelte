@@ -31,7 +31,7 @@
 	<Button
 		variant="ghost"
 		size="sm"
-		class="-ms-px h-8 cursor-pointer gap-1.5 px-2 hover:bg-transparent dark:hover:bg-transparent data-[state=open]:bg-accent"
+		class="-ms-px h-8 cursor-pointer gap-1.5 px-2 hover:bg-transparent data-[state=open]:bg-accent dark:hover:bg-transparent"
 		aria-label="Ordenar por favoritos"
 		onclick={header.column.getToggleSortingHandler()}
 	>
@@ -44,16 +44,20 @@
 	<Button
 		variant="ghost"
 		size="sm"
-		class="-ms-2 h-8 cursor-pointer gap-1.5 hover:bg-transparent dark:hover:bg-transparent data-[state=open]:bg-accent"
+		class="-ms-2 h-8 max-w-full cursor-pointer gap-1.5 hover:bg-transparent data-[state=open]:bg-accent dark:hover:bg-transparent"
 		onclick={header.column.getToggleSortingHandler()}
 	>
-		{@render HeaderContent()}
+		<span class="truncate">
+			{@render HeaderContent()}
+		</span>
 		{@render SortIcon()}
 	</Button>
 {/snippet}
 
 {#if !header.column.getCanSort()}
-	{@render HeaderContent()}
+	<span class="truncate">
+		{@render HeaderContent()}
+	</span>
 {:else if isFavoriteHeader}
 	{@render FavoriteSortableHeader()}
 {:else}
