@@ -30,7 +30,7 @@ function routePathFromFilePath(filePath: string) {
 function getBreadcrumbEntries() {
 	breadcrumbEntries ??= Object.entries(BREADCRUMB_MODULES)
 		.flatMap(([filePath, module]) => {
-			if (!module.breadcrumb) return [];
+			if (!module?.breadcrumb) return [];
 			return [{ pattern: routePathFromFilePath(filePath), breadcrumb: module.breadcrumb }];
 		})
 		.sort((a, b) => a.pattern.split('/').length - b.pattern.split('/').length);
@@ -55,7 +55,9 @@ function patternMatchesHref(pattern: string, href: string) {
 	const hrefParts = segments(href);
 	if (patternParts.length !== hrefParts.length) return false;
 
-	return patternParts.every((part, index) => (part.startsWith('[') && part.endsWith(']')) || part === hrefParts[index]);
+	return patternParts.every(
+		(part, index) => (part.startsWith('[') && part.endsWith(']')) || part === hrefParts[index]
+	);
 }
 
 /** Resuelve un breadcrumb estático o dinámico a items renderizables. */
