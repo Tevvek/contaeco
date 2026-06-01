@@ -116,6 +116,11 @@ export const CLIENT_ACTIVE_FILTER_OPTIONS = [
 	{ value: false, label: 'Archivados' }
 ] as const;
 
+export const CLIENT_FAVORITE_FILTER_OPTIONS = [
+	{ value: true, label: 'Favoritos' },
+	{ value: false, label: 'No favoritos' }
+] as const;
+
 export const CLIENT_TABLE_CONTROLS = defineDataTableControls<ClientTableRow>()({
 	filter: {
 		fields: CLIENT_FILTER_FIELDS,
@@ -123,8 +128,15 @@ export const CLIENT_TABLE_CONTROLS = defineDataTableControls<ClientTableRow>()({
 	},
 	selectFilters: [
 		{
+			field: 'isFavorite',
+			label: 'Favorito',
+			allLabel: 'Todos',
+			queryParam: 'favorito',
+			options: CLIENT_FAVORITE_FILTER_OPTIONS
+		},
+		{
 			field: 'isActive',
-			label: 'Filtrar por estado',
+			label: 'Estado',
 			allLabel: 'Todos',
 			queryParam: 'estado',
 			options: CLIENT_ACTIVE_FILTER_OPTIONS

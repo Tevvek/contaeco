@@ -1,12 +1,12 @@
 <script lang="ts" generics="TData extends { id: string }">
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
+	import DataTableBooleanFilter from './data-table-boolean-filter.svelte';
 	import DataTableColumnHeader from './data-table-column-header.svelte';
 	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
 	import DataTableLoadingState from './data-table-loading-state.svelte';
 	import DataTablePagination from './data-table-pagination.svelte';
-	import DataTableSelectFilter from './data-table-select-filter.svelte';
 	import { getDataTable } from './context.svelte';
 
 	const dataTable = getDataTable<TData>();
@@ -20,7 +20,7 @@
 {#snippet Toolbar()}
 	<div class="flex flex-wrap items-center gap-2 py-4">
 		<DataTableFilter />
-		<DataTableSelectFilter />
+		<DataTableBooleanFilter />
 		<div class="ml-auto">
 			<DataTableColumnVisibility />
 		</div>
