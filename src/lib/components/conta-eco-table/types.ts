@@ -91,6 +91,19 @@ export type DataTableFavoriteConfig<TData extends DataTableRow> = {
 	removeLabel?: string;
 };
 
+export type DataTableActionItem = {
+	label: string;
+	disabled?: boolean;
+	variant?: 'default' | 'destructive';
+	onSelect?: () => void | Promise<void>;
+};
+
+export type DataTableActionGroup = readonly DataTableActionItem[];
+
+export type DataTableActionsConfig<TData extends DataTableRow> = {
+	getGroups: (row: TData) => readonly DataTableActionGroup[];
+};
+
 export type DataTablePaginationConfig = {
 	pageSizeOptions?: number[];
 	itemLabel?: string;
@@ -120,6 +133,7 @@ export type DataTableStateConfig<
 	sorting?: DataTableSortConfig<TData, SortId>;
 	columnVisibility?: DataTableColumnVisibilityConfig<TData, ColumnId>;
 	favorite?: DataTableFavoriteConfig<TData>;
+	actions?: DataTableActionsConfig<TData>;
 	emptyMessage?: string;
 	loadingMessage?: string;
 	initialSearchParams?: DataTableInitialSearchParams;

@@ -23,5 +23,8 @@
 	aria-label={isFavorite ? dataTable.favoriteRemoveLabel : dataTable.favoriteAddLabel}
 	onclick={toggleFavorite}
 >
-	<Star class={['size-4', isFavorite && 'text-primary']} fill={isFavorite ? 'currentColor' : 'none'} />
+	<Star
+		class={['size-4', isFavorite && 'text-primary']}
+		fill={isFavorite ? 'currentColor' : 'none'}
+	/>
 </Button>

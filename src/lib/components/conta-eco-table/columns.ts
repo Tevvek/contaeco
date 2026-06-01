@@ -6,6 +6,15 @@ import {
 import { renderComponent } from '$lib/components/ui/data-table';
 import DataTableFavoriteButton from './data-table-favorite-button.svelte';
 import DataTableFavoriteHeader from './data-table-favorite-header.svelte';
+import DataTableRowActionsCell from './data-table-row-actions-cell.svelte';
+
+// Column id for the built-in favorite convention. It must match the row model key.
+export const DATA_TABLE_FAVORITE_COLUMN_ID = 'isFavorite' satisfies keyof {
+	isFavorite: boolean;
+};
+
+// Synthetic column id for the row-actions UI column, not a field on the row model.
+export const DATA_TABLE_ACTIONS_COLUMN_ID = '__actions';
 
 type DataTableColumnSpec<TData, ColumnId extends string> =
 	| ColumnId
@@ -48,9 +57,14 @@ type DataTableFavoriteColumnOptions = {
 export function getDataTableFavoriteColumn<TData extends { id: string; isFavorite: boolean }>(
 	options: DataTableFavoriteColumnOptions = {}
 ): ColumnDef<TData> {
+	const columnId = DATA_TABLE_FAVORITE_COLUMN_ID satisfies Extract<
+		keyof Pick<TData, 'isFavorite'>,
+		string
+	>;
+
 	return {
-		id: 'isFavorite',
-		accessorKey: 'isFavorite',
+		id: columnId,
+		accessorKey: columnId,
 		header: () => renderComponent(DataTableFavoriteHeader),
 		cell: ({ row }) =>
 			renderComponent(DataTableFavoriteButton, {
@@ -59,5 +73,19 @@ export function getDataTableFavoriteColumn<TData extends { id: string; isFavorit
 		size: getDataTableColumnWidthValue('xs'),
 		enableSorting: options.sortable ?? true,
 		sortDescFirst: true
+	};
+}
+
+export function getDataTableActionsColumn<TData extends { id: string }>(): ColumnDef<TData> {
+	return {
+		id: DATA_TABLE_ACTIONS_COLUMN_ID,
+		header: '',
+		cell: ({ row }) =>
+			renderComponent(DataTableRowActionsCell, {
+				row: row.original
+			}),
+		size: getDataTableColumnWidthValue('xs'),
+		enableSorting: false,
+		enableHiding: false
 	};
 }

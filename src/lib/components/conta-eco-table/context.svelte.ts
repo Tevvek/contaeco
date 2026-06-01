@@ -22,6 +22,8 @@ import {
 	PAGE_SIZE_SEARCH_PARAM
 } from './search-params';
 import type {
+	DataTableActionItem,
+	DataTableActionsConfig,
 	DataTableColumnVisibilityConfig,
 	DataTableControlsConfig,
 	DataTableFavoriteConfig,
@@ -65,6 +67,7 @@ class DataTableState<
 	readonly sortingConfig: DataTableSortConfig<TData, SortId> | null;
 	readonly columnVisibilityConfig: DataTableColumnVisibilityConfig<TData, ColumnId> | null;
 	readonly favorite: DataTableFavoriteConfig<TData> | null;
+	readonly actions: DataTableActionsConfig<TData> | null;
 	readonly paginationConfig: DataTablePaginationConfig | null;
 	readonly pageSizeOptions: number[];
 	readonly searchParams: DataTableSearchParams | null;
@@ -78,6 +81,8 @@ class DataTableState<
 	localSelectFilterValues = $state<Record<string, DataTableSelectFilterValue | undefined>>({});
 	localSorting = $state<SortingState | null>(null);
 	localVisibleColumnIds = $state<ColumnId[] | null>(null);
+	openActionMenuRowId = $state<string | null>(null);
+	contextMenu = $state<{ row: TData; x: number; y: number } | null>(null);
 
 	// Normalize the query shape into the plain array TanStack expects.
 	// Keeping this named makes the class read in table terms instead of query terms.
@@ -115,6 +120,7 @@ class DataTableState<
 		this.sortingConfig = config.sorting ?? null;
 		this.columnVisibilityConfig = config.columnVisibility ?? null;
 		this.favorite = config.favorite ?? null;
+		this.actions = config.actions ?? null;
 		this.paginationConfig = this.controls?.pagination ?? null;
 		this.pageSizeOptions = this.paginationConfig?.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
 		this.initialSearchParams = config.initialSearchParams ?? {};
@@ -477,6 +483,77 @@ class DataTableState<
 			this.localVisibleColumnIds = previousColumnIds;
 			throw error;
 		}
+	}
+
+	get hasRowActions() {
+		return Boolean(this.actions);
+	}
+
+	get isRowActionLayerOpen() {
+		return Boolean(this.openActionMenuRowId || this.contextMenu);
+	}
+
+	get rowActionContextMenu() {
+		return this.contextMenu;
+	}
+
+	getRowActionGroups(row: TData) {
+		return this.actions?.getGroups(row) ?? [];
+	}
+
+	isRowActionMenuOpen(row: TData) {
+		return this.openActionMenuRowId === row.id && !this.contextMenu;
+	}
+
+	isRowActionTarget(row: TData) {
+		return this.openActionMenuRowId === row.id || this.contextMenu?.row.id === row.id;
+	}
+
+	openRowActionMenu(row: TData) {
+		if (!this.actions) return;
+
+		this.contextMenu = null;
+		this.openActionMenuRowId = row.id;
+	}
+
+	closeRowActionMenu(row: TData) {
+		if (this.openActionMenuRowId === row.id) this.openActionMenuRowId = null;
+	}
+
+	closeRowActionMenus() {
+		this.openActionMenuRowId = null;
+		this.contextMenu = null;
+	}
+
+	openRowActionContextMenu(row: TData, event: MouseEvent) {
+		if (!this.actions) return;
+
+		event.preventDefault();
+		this.openRowActionContextMenuAt(row, event.clientX, event.clientY);
+	}
+
+	openRowActionContextMenuAt(row: TData, clientX: number, clientY: number) {
+		if (!this.actions) return;
+
+		const menuWidth = 224;
+		const menuHeight = 280;
+		const viewportPadding = 8;
+		const viewportWidth = browser ? window.innerWidth : menuWidth + viewportPadding * 2;
+		const viewportHeight = browser ? window.innerHeight : menuHeight + viewportPadding * 2;
+
+		this.openActionMenuRowId = null;
+		this.contextMenu = {
+			row,
+			x: Math.min(Math.max(clientX, viewportPadding), viewportWidth - menuWidth - viewportPadding),
+			y: Math.min(Math.max(clientY, viewportPadding), viewportHeight - menuHeight - viewportPadding)
+		};
+	}
+
+	runRowAction(item: DataTableActionItem) {
+		if (item.disabled) return;
+
+		this.closeRowActionMenus();
+		void item.onSelect?.();
 	}
 
 	get hasPagination() {

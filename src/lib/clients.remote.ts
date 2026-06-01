@@ -268,6 +268,7 @@ async function updateClientActiveStatus(id: string, userId: string, isActive: bo
 	if (!updatedClient) throw new Error('No se ha encontrado el cliente.');
 	const decoratedClient = decorateClient(updatedClient);
 	void getClient(id).set(decoratedClient);
+	void getClients().refresh();
 	return { id };
 }
 
@@ -307,5 +308,6 @@ export const deleteClient = authedCommand(CLIENT_ID_SCHEMA, async ({ user, data:
 	}
 
 	await db.delete(clients).where(and(eq(clients.id, id), eq(clients.userId, user.id)));
+	void getClients().refresh();
 	return { id };
 });

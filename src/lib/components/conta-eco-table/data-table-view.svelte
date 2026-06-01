@@ -2,13 +2,16 @@
 	import { buttonVariants } from '$lib/components/ui/button';
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import * as Table from '$lib/components/ui/table';
+	import { cn } from '$lib/utils';
 	import DataTableBooleanFilter from './data-table-boolean-filter.svelte';
 	import DataTableColumnHeader from './data-table-column-header.svelte';
 	import DataTableColumnVisibility from './data-table-column-visibility.svelte';
 	import DataTableFilter from './data-table-filter.svelte';
 	import DataTableLoadingState from './data-table-loading-state.svelte';
 	import DataTablePagination from './data-table-pagination.svelte';
+	import DataTableRowActionsLayer from './data-table-row-actions-layer.svelte';
 	import { getDataTable } from './context.svelte';
+	import { isDataTableActionsColumn } from './utils';
 
 	const dataTable = getDataTable<TData>();
 	// Current TanStack table instance from the shared data-table context.
@@ -113,13 +116,41 @@
 	</p>
 {/snippet}
 
+{#snippet DataCell(
+	cell: ReturnType<ReturnType<typeof table.getRowModel>['rows'][number]['getVisibleCells']>[number]
+)}
+	<Table.Cell class="truncate">
+		<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+	</Table.Cell>
+{/snippet}
+
+{#snippet ActionsCell(
+	cell: ReturnType<ReturnType<typeof table.getRowModel>['rows'][number]['getVisibleCells']>[number]
+)}
+	<Table.Cell class="truncate text-right">
+		<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+	</Table.Cell>
+{/snippet}
+
 {#snippet TableRows()}
 	{#each table.getRowModel().rows as row (row.id)}
-		<Table.Row class="hover:bg-primary/10">
+		<Table.Row
+			data-data-table-row-id={row.original.id}
+			class={cn(
+				'hover:bg-primary/10',
+				// Lift the row above the dim overlay while its actions are open.
+				dataTable.isRowActionTarget(row.original) &&
+					'relative z-50 bg-background shadow-sm hover:bg-background'
+			)}
+			// Native browser context menu event, used for right-click row actions.
+			oncontextmenu={(event) => dataTable.openRowActionContextMenu(row.original, event)}
+		>
 			{#each row.getVisibleCells() as cell (cell.id)}
-				<Table.Cell class="truncate">
-					<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
-				</Table.Cell>
+				{#if isDataTableActionsColumn(cell.column.id)}
+					{@render ActionsCell(cell)}
+				{:else}
+					{@render DataCell(cell)}
+				{/if}
 			{/each}
 		</Table.Row>
 	{:else}
@@ -152,4 +183,5 @@
 	{/if}
 </div>
 
+<DataTableRowActionsLayer />
 <DataTablePagination />

@@ -2,6 +2,7 @@
 	import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/svelte';
 	import { FlexRender } from '$lib/components/ui/data-table';
 	import { Button } from '$lib/components/ui/button';
+	import { isDataTableFavoriteColumn } from './utils';
 	import type { Header } from '@tanstack/table-core';
 
 	type Props = {
@@ -10,7 +11,7 @@
 
 	let { header }: Props = $props();
 	const sorted = $derived(header.column.getIsSorted());
-	const isFavoriteHeader = $derived(header.column.id === 'isFavorite');
+	const isFavoriteHeader = $derived(isDataTableFavoriteColumn(header.column.id));
 </script>
 
 {#snippet HeaderContent()}
